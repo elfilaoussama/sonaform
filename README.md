@@ -4,31 +4,39 @@
 </h1>
 
 <p align="center">
-  <strong>Find the words you remember.</strong><br>
-  Turn audio and video into text you can search, edit, and save.<br>
-  Your recordings stay on your computer.
+  <strong>Search a recording like a page of text.</strong><br>
+  Turn interviews, lectures, and videos into transcripts and subtitles.<br>
+  Free to use. No account needed. Your recordings stay on your computer.
 </p>
 
 <p align="center">
   <a href="docs/getting-started.md"><strong>Get started</strong></a> &nbsp;·&nbsp;
   <a href="docs/getting-started.md#your-first-transcript">Your first transcript</a> &nbsp;·&nbsp;
-  <a href="https://github.com/elfilaoussama/sonaform/issues/new/choose">Get help</a>
+  <a href="docs/help.md">Get help</a>
+</p>
+
+<p align="center">
+  <em>For now, setup uses the project files. Windows and Linux are supported. Mac support is experimental.</em>
 </p>
 
 ![Sonaform showing a sample bakery interview with the line “We ran out of chairs before we ran out of bread” highlighted at 00:13.](preview.png)
 
-## From interview to article
+## Find the quote
 
-You’re writing about a neighborhood bakery. The owner told a story about chairs, and you want to get the quote right. Search the transcript for **chairs** and there it is, 13 seconds in.
+You’re writing about a neighborhood bakery. You remember the owner saying something about chairs. What were the exact words?
+
+In this example, searching for **chairs** finds two lines. The first tells you how many seats were by the window. The second, at 00:13, is the one you wanted.
 
 > We ran out of chairs before we ran out of bread.
 
-Use the timestamp to check the quote against the recording. Double-click to fix a word, save the text for your story, or export subtitles for the video.
+The timestamp tells you where to listen in the original recording. Check the quote, double-click to fix a word, and save the text for your article.
 
-## Try Sonaform
+## What would you like to make?
 
-Sonaform is free and open source. Once you’ve set it up, you can transcribe offline without an account.
+- **Study notes.** Search a lecture for a term you missed and read the explanation around it.
+- **Video subtitles.** Correct the wording once, then [export a timed subtitle file](docs/getting-started.md#save-your-work).
+- **A private transcript.** [Set up Sonaform](docs/getting-started.md) while you’re online, then transcribe offline.
 
-For now, you’ll need to run Sonaform from the project files. The [setup guide](docs/getting-started.md) covers Windows, Linux, and macOS. Mac support is experimental.
+---
 
-[Contribute](CONTRIBUTING.md) · [MIT license](LICENSE)
+Sonaform is open source. [Suggest an improvement](https://github.com/elfilaoussama/sonaform/issues/new?template=idea.md) · [Contribute](CONTRIBUTING.md) · [MIT license](LICENSE)

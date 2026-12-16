@@ -14,7 +14,7 @@ python -m benchmarks.measure .checks/noise.wav .checks/reference.txt --models ti
 python -m benchmarks.check .checks/clean.jsonl .checks/noise.jsonl
 ```
 
-Use a shell that writes UTF-8 such as PowerShell 7 or Bash. To inspect the published pilot without downloading anything, run `python -m benchmarks.check benchmarks/results/clean.jsonl benchmarks/results/noise.jsonl`.
+Use a shell that writes UTF-8 such as PowerShell 7 or Bash. The checks compare your two runs against example thresholds. Results depend on the speaker, recording and hardware.
 
 The heavy downloads are optional. Remove the corresponding models from the commands to save space. For your own local pair use `python -m benchmarks.measure recording.mp4 reference.txt --language fr --models base small`. Provide a UTF-8 human transcript in spoken order without speaker labels or times. Use short matched excerpts. The exact edit-distance implementation is quadratic in word count. Do not publish private inputs.
 
@@ -28,4 +28,4 @@ Word error rate (WER) is the minimum total of substitutions, insertions and dele
 
 Real-time factor (RTF) is processing seconds divided by recording seconds. Below 1 means faster than playback. Valid cue times checks ordering, non-overlap and bounds, never acoustic alignment. Runtime failures exit with an error rather than a misleading good score. The capture temporarily buffers worker events in an OS temporary file and closes it after each run. Do not supply sensitive material on a shared machine.
 
-[Read the measured results and decision criteria](../docs/scorecard.md).
+[Back to the development guide](../docs/development.md)

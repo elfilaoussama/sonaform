@@ -1,6 +1,8 @@
 # Get started with Sonaform
 
-Sonaform is free to use. For now, you’ll need to run it from the project files. There’s no public installer yet. The first setup needs an internet connection. After that, you can transcribe offline with the models you’ve installed.
+Choose your computer below. There’s no public installer yet, so the instructions walk you through opening Sonaform from the project files. You’ll need an internet connection for setup. After that, you can transcribe offline.
+
+**[Windows](#windows)** · **[Linux or Mac](#linux-and-macos)** · **[Already set up? Make your first transcript](#your-first-transcript)**
 
 ## Windows
 
@@ -30,11 +32,11 @@ Next time, run only the last command from that folder. On Ubuntu, if the window 
 
 ## Your first transcript
 
-1. **Add a recording.** Drag one file into the window or choose **Browse files**. Common formats include MP3, WAV, M4A, FLAC, MP4, MOV, MKV and WebM. If a video contains several audio tracks, Sonaform uses the first.
-2. **Choose the language.** Leave **Auto-detect** on, or choose the language yourself for short or noisy clips. Try **Mixed languages (beta)** if the language changes during the recording. It can miss a quick switch in the middle of a sentence.
-3. **Choose a model.** Start with the recommendation. Tiny works well for a quick draft on a less powerful computer. Base is a good starting point for everyday recordings. Try Small if you have more time to wait. The app shows whether your selection is ready offline or needs a download.
-4. **Add difficult words if needed.** Select **Vocabulary** and enter names or specialist terms, separated by commas. These are hints, so check the spelling in the transcript. Selecting a new file clears them.
-5. **Select Transcribe.** Text appears in sections as the recording is processed. If you cancel, you can still save the sections that have appeared.
+1. **Choose a recording.** Drag a file into Sonaform or select **Browse files**. To try it without using your own audio, open `speech.wav` in the project’s `tests/fixtures` folder.
+2. **Select Transcribe.** Leave the suggested settings in place. The text appears in sections. If you used the sample, search for **Monday** to find the meeting time.
+3. **Save the text.** Select **Export** and choose **Plain text**. Open the saved file to check your work.
+
+For a longer recording, you can cancel and still save the sections that have appeared. [See tips for names, languages, and noisy recordings](help.md).
 
 ## Find and check a quote
 
@@ -57,4 +59,4 @@ Check names, figures and quotes against the recording before publishing. If a so
 
 Sonaform processes recordings on your computer. It connects to the internet during setup and when it needs to download or repair a model. It doesn’t upload your recordings, vocabulary hints or transcripts. Choose where to save exports, especially if you use a shared or synced folder.
 
-[Report a problem](https://github.com/elfilaoussama/sonaform/issues/new/choose) without including private recordings or personal details. [Back to Sonaform](../README.md)
+[Get help](help.md) · [Back to Sonaform](../README.md)

@@ -33,16 +33,24 @@ with Image.open("build/icons/Sonaform.png") as art:
 mac = [Path(f) for f in ("packaging/Install Sonaform.command", "packaging/Info.plist",
                          "build/icons/Sonaform.icns", "requirements.txt", "tests/fixtures/speech.wav")]
 files = [(p, p.name) for p in mac]
-files.extend((p, p.as_posix()) for p in Path("sona").glob("*") if p.is_file())
+files.extend((p, p.as_posix()) for p in Path("sona").glob("*")
+             if p.is_file() and p.suffix in {".py", ".qss", ".svg"})
 files.extend((p, "licenses/" + p.name) for p in Path("packaging/licenses").glob("*.txt"))
 pack("macos-online-setup", files)
 
 notices = [p for p in Path("build/notices").rglob("*") if p.is_file()]
 pack("notices", [(p, p.relative_to("build").as_posix()) for p in notices])
 
+# Package just the public project files. Local notes, recordings and experiment
+# outputs can exist beside the code even when they are ignored by Git.
 source = [Path(p) for p in (".gitignore", "requirements.txt", "build-requirements.txt",
           "LICENSE", ".gitattributes", "CONTRIBUTING.md", "README.md", "preview.png",
-          "desktop.py", "Sonaform.spec", "Sona.cmd", "setup.cmd")]
-for folder in ("sona", "tests", "packaging", ".github", "benchmarks", "docs"):
-    source.extend(p for p in Path(folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+          "desktop.py", "Sonaform.spec", "Sona.cmd", "setup.cmd",
+          "docs/getting-started.md", "docs/help.md", "docs/development.md",
+          "benchmarks/README.md", "tests/fixtures/speech.wav", "tests/run.ps1",
+          "packaging/Info.plist", "packaging/Install Sonaform.command", "packaging/setup.nsi")]
+for pattern in ("sona/*.py", "sona/*.qss", "sona/*.svg", "tests/*.py", "packaging/*.py",
+                "packaging/licenses/*.txt", "benchmarks/*.py", ".github/workflows/*.yml",
+                ".github/ISSUE_TEMPLATE/*.md"):
+    source.extend(sorted(p for p in Path(".").glob(pattern) if p.is_file()))
 pack("source", [(p, p.as_posix()) for p in source])

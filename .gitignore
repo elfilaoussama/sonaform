@@ -28,3 +28,7 @@ release/
 *.srt
 *.vtt
 *.parquet
+/local-notes/
+/docs/research.md
+/docs/scorecard.md
+/benchmarks/results/

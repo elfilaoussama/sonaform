@@ -1,5 +1,0 @@
-{"profile": {"model": "tiny", "threads": 4, "seconds": 45}}
-{"model": "tiny", "seconds": 133.47, "reference_words": 303, "edits": 79, "wer_pct": 26.07, "elapsed_s": 9.45, "rtf": 0.071, "peak_mib": 288, "valid_cue_times": true}
-{"model": "base", "seconds": 133.47, "reference_words": 303, "edits": 60, "wer_pct": 19.8, "elapsed_s": 18.36, "rtf": 0.138, "peak_mib": 348, "valid_cue_times": true}
-{"model": "small", "seconds": 133.47, "reference_words": 303, "edits": 40, "wer_pct": 13.2, "elapsed_s": 60.28, "rtf": 0.452, "peak_mib": 684, "valid_cue_times": true}
-{"model": "turbo", "seconds": 133.47, "reference_words": 303, "edits": 21, "wer_pct": 6.93, "elapsed_s": 274.51, "rtf": 2.057, "peak_mib": 1888, "valid_cue_times": true}
