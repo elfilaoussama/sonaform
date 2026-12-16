@@ -1,5 +1,4 @@
 """Run from the project root in an isolated Python 3.12 build environment."""
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -13,8 +12,8 @@ def run(*command):
 
 for name in ("tiny", "base"):
     run(python, "-m", "sona.models", name)
-# Source archives omit CI checks. GitHub builds must always run them.
-if Path(".github/checks").is_dir() or os.environ.get("GITHUB_ACTIONS"):
+# Git source archives omit development checks.
+if Path(".github/checks").is_dir() or Path(".git").exists():
     run(python, "-m", "unittest", "discover", "-s", ".github/checks", "-v")
 run(python, "packaging/assets.py")
 run(python, "packaging/notices.py")

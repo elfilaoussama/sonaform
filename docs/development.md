@@ -2,7 +2,7 @@
 
 For app setup and everyday use, see [Get started](getting-started.md). This guide covers the source tree, runtime behavior and packaging.
 
-[Source checks](https://github.com/elfilaoussama/sonaform/actions/workflows/tests.yml) · [Contributing](CONTRIBUTING.md) · [Model comparisons](https://github.com/elfilaoussama/sonaform/blob/main/.github/checks/benchmarks/README.md)
+[Local checks](#tests-and-limits) · [Contributing](CONTRIBUTING.md) · [Model comparisons](https://github.com/elfilaoussama/sonaform/blob/main/.github/checks/benchmarks/README.md)
 
 ## Local setup
 
@@ -88,11 +88,11 @@ python -m pip install -r packaging/build-requirements.txt
 python packaging/build.py
 ```
 
-The build verifies model files, runs source tests in a Git checkout, creates the application with PyInstaller, runs packaged speech checks and creates platform media in `release/`. It replaces previous generated build outputs. Git source archives omit GitHub automation and its checks. Packaged speech checks still run when building from an archive.
+The build verifies model files, runs source tests in a Git checkout, creates the application with PyInstaller, runs packaged speech checks and creates platform media in `release/`. It replaces previous generated build outputs. Git source archives omit development checks. Packaged speech checks still run when building from an archive.
 
-Run [Desktop packages](https://github.com/elfilaoussama/sonaform/actions/workflows/desktop.yml) manually. The workflow also installs each package on its own runner and checks transcription from the installed copy. Leave **prepare_draft** off for a test build.
+Use the appropriate local machine for each platform. Install the result and verify a transcript before sharing the package.
 
-Change `VERSION` in `sona/runtime.py` and the version heading in `.github/release-notes.md` together. Pushing the new version to main starts a release build. Follow [the release checklist](publishing.md#release-approval) before publishing.
+Change `VERSION` in `sona/runtime.py` and the version heading in `.github/release-notes.md` together. Run builds locally from the same reviewed commit on each target system. Follow [the release checklist](publishing.md#release-approval) before publishing.
 
 ## Tests and limits
 
