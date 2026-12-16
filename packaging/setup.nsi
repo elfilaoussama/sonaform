@@ -21,7 +21,7 @@ VIAddVersionKey "LegalCopyright" "Sonaform"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEFINISHPAGE_BITMAP "..\build\icons\setup.bmp"
 !define MUI_WELCOMEPAGE_TITLE "Set up Sonaform"
-!define MUI_WELCOMEPAGE_TEXT "Turn recordings into editable transcripts on this PC.$\r$\n$\r$\nThis installer includes the speech engine, media decoder and two offline models. No account or separate runtime is needed.$\r$\n$\r$\nClose Sonaform before updating."
+!define MUI_WELCOMEPAGE_TEXT "Turn interviews, lectures and videos into text you can search, edit and share.$\r$\n$\r$\nEverything you need for your first transcript is included. Your recordings stay on this PC, even when you’re online.$\r$\n$\r$\nClose Sonaform before updating."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Sonaform.exe"
