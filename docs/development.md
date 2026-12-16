@@ -57,17 +57,25 @@ Missing or damaged model files download from Hugging Face on demand. Downloads u
 
 ## Packaging targets
 
-The build scripts target the following packages under `release/`. Windows and Linux packages include Python, Qt, the audio decoder, the transcription engine and two multilingual models. The Mac online setup downloads them during installation.
+The packages in `release/` include Python, Qt, the audio decoder, the transcription engine and two multilingual models. [Choose a download](getting-started.md).
 
 | System | Package and instructions |
 | --- | --- |
 | Windows 10/11 x64 | Run `Sonaform-1.1.0-windows-x64-setup.exe`. Close the app before upgrades. Setup installs under your user profile and adds a Start menu shortcut. Use Installed apps to uninstall. |
 | Ubuntu 22.04 x64 and compatible newer Debian-based desktops | In the build output folder run `sudo apt install ./sonaform_1.1.0_amd64.deb`. APT can fetch missing desktop libraries. Launch Sonaform from the applications menu or with `sonaform`. Remove with `sudo apt remove sonaform`. |
-| macOS 14+ Apple silicon or Intel, experimental | Extract `Sonaform-1.1.0-macos-online-setup.zip`, keep the extracted folder together, and open **Install Sonaform.command**. This runs in Terminal, verifies the uv download, installs dependencies and both models, and tests a bundled speech clip. It creates `~/Applications/Sonaform.app`. To uninstall this version, remove that app and `~/Library/Application Support/Sonaform` after closing Sonaform. |
+| macOS 14+ Apple silicon or Intel, experimental | Choose the `arm64` DMG for Apple silicon or `x86_64` for Intel. Drag Sonaform to Applications. To uninstall, close the app and move it to the Trash. |
 
-These are unsigned evaluation builds. OS trust policies may prevent them from running. Keep each package with its SHA-256 file. Compare the digest with the release copy using `Get-FileHash` on Windows, `sha256sum` on Linux or `shasum -a 256` on macOS. A checksum detects changes to a download. It does not authenticate a publisher.
+## Checking a download
 
-The original 1.0.0 Windows x64 and Ubuntu 22.04 x64 packages were tested on the same Intel PC under Windows and WSL. Mac dependency resolution was checked for both architectures. The 1.1.0 build targets and Mac installers still need native validation. No release has been signed, notarized or published. See `packaging/licenses` for third-party notices. Before public distribution, review the licenses and corresponding source requirements of bundled components.
+Open [SHA256SUMS.txt](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/SHA256SUMS.txt). In the download folder, run the command for your system. On Mac, substitute the filename you downloaded.
+
+| System | Command |
+| --- | --- |
+| Windows PowerShell | `Get-FileHash .\Sonaform-1.1.0-windows-x64-setup.exe` |
+| Mac Terminal | `shasum -a 256 Sonaform-1.1.0-macos-arm64.dmg` |
+| Ubuntu Terminal | `sha256sum sonaform_1.1.0_amd64.deb` |
+
+The 64 characters must match the line for your file, ignoring capitalization. If they differ, discard the file. A checksum helps detect corruption. It cannot authenticate a publisher. These packages lack a verified publisher signature and macOS notarization.
 
 ## Build installers
 
@@ -79,7 +87,11 @@ python packaging/build.py
 python packaging/archives.py
 ```
 
-The build verifies model files, runs source tests, creates the application with PyInstaller, runs packaged offline speech checks and creates platform media in `release/`. It replaces previous generated build outputs. Use `.github/workflows/desktop.yml` manually or with a version tag to run each native build independently. The workflow uploads CI artifacts and does not create a public release. Mac builds produce a separate DMG for each CPU architecture. The online setup is a separate distribution method.
+The build verifies model files, runs source tests, creates the application with PyInstaller, runs packaged speech checks and creates platform media in `release/`. It replaces previous generated build outputs. The archives step is optional.
+
+Run [Desktop packages](https://github.com/elfilaoussama/sonaform/actions/workflows/desktop.yml) manually. The workflow also installs each package on its own runner and checks transcription from the installed copy. Leave the draft ID blank for a test build.
+
+To prepare a release, create a GitHub draft with tag `vX.Y.Z` matching `sona.runtime.VERSION` and set its target to the full commit SHA on main. Run the workflow on main with that draft's numeric ID. After all four jobs pass, the workflow verifies checksums and attaches the installers and checksum list to the matching draft. Review the files and release notes, tag the tested commit and publish the draft manually.
 
 ## Tests and limits
 
@@ -90,3 +102,10 @@ The app handles one file at a time and reads the first audio track. Live dictati
 ## License
 
 Sonaform source is available under [MIT](../LICENSE). The license applies to the project's original code. Models, libraries, datasets and other third-party assets retain their own terms. Model weights, recordings from users, installers and local caches are excluded from Git. The short test fixture contains synthesized speech.
+
+## Third-party sources
+
+The installed application's `notices` directory includes component versions and license texts. See also [bundled notices](../packaging/licenses), [runtime versions](../requirements.txt) and [build tools](../build-requirements.txt). The following upstream sources correspond to the desktop and media libraries in 1.1.0.
+
+- [Qt 6.10.3 source modules](https://download.qt.io/archive/qt/6.10/6.10.3/submodules/) and [Qt for Python 6.10.3](https://github.com/pyside/pyside-setup/tree/v6.10.3)
+- [PyAV 16.1.0](https://github.com/PyAV-Org/PyAV/tree/v16.1.0), [FFmpeg 8.0.1](https://github.com/FFmpeg/FFmpeg/tree/n8.0.1) and [PyAV's FFmpeg dependencies, patches and build scripts](https://github.com/PyAV-Org/pyav-ffmpeg/tree/8.0.1-3)

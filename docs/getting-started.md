@@ -1,38 +1,38 @@
 # Get started with Sonaform
 
-Choose your computer below. There’s no public installer yet, so the instructions walk you through opening Sonaform from the project files. You’ll need an internet connection for setup. After that, you can transcribe offline.
+Choose your computer below to download Sonaform 1.1.0. Everything you need for your first transcript is included. Close Sonaform first if you’re updating.
 
-**[Windows](#windows)** · **[Linux or Mac](#linux-and-macos)** · **[Already set up? Make your first transcript](#your-first-transcript)**
+**[Windows](#windows)** · **[Mac](#mac)** · **[Ubuntu](#ubuntu)** · **[Make your first transcript](#your-first-transcript)**
+
+> These packages have no verified publisher signature. Windows or macOS may display a warning or block installation. Follow your computer’s security policy. You can [check your download](development.md#checking-a-download) or [run from source](development.md#local-setup).
 
 ## Windows
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if you don’t already have it. If you have Python 3.12 with the Windows Python launcher, you can skip this step.
-2. [Download the Sonaform source ZIP](https://github.com/elfilaoussama/sonaform/archive/refs/heads/main.zip) and extract it to a folder you can keep.
-3. Open the extracted folder and double-click **Sona.cmd**. The first launch sets up the app and downloads two transcription models. Leave the window open until Sonaform starts.
+1. [Download Windows setup](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/Sonaform-1.1.0-windows-x64-setup.exe) for Windows 10 or 11 on a 64-bit Intel or AMD PC.
+2. Open the downloaded file and follow the setup instructions.
+3. Open **Sonaform** from the Start menu.
 
-Use **Sona.cmd** to open the app again. If setup stopped early, run **setup.cmd** in the same folder to retry and see any error message.
+## Mac
 
-## Linux and macOS
+Mac support is experimental and requires macOS 14 or later. Apple has not notarized these downloads.
 
-These steps need a desktop environment and a terminal. We’ve tested the app on Ubuntu 22.04. Mac support is experimental.
+1. Choose **Apple menu → About This Mac**. If you see **Chip** and an Apple M-series name, [download for Apple silicon](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/Sonaform-1.1.0-macos-arm64.dmg). If you see **Processor** and Intel, [download for Intel](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/Sonaform-1.1.0-macos-x86_64.dmg).
+2. Open the downloaded disk image. Drag **Sonaform** to **Applications**.
+3. Eject the disk image and open **Sonaform** from Applications.
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
-2. [Download the source ZIP](https://github.com/elfilaoussama/sonaform/archive/refs/heads/main.zip), extract it and open a terminal in the folder containing `requirements.txt`.
-3. Run these commands in order.
+## Ubuntu
+
+[Download the Ubuntu package](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/sonaform_1.1.0_amd64.deb) for Ubuntu 22.04 on a 64-bit Intel or AMD computer. Open a terminal in the folder where you saved the file and run the following command. Ubuntu may need an internet connection to install missing system libraries.
 
 ```sh
-uv venv --python 3.12
-uv pip install -r requirements.txt
-.venv/bin/python -m sona.models tiny
-.venv/bin/python -m sona.models base
-.venv/bin/python -m sona
+sudo apt install ./sonaform_1.1.0_amd64.deb
 ```
 
-Next time, run only the last command from that folder. On Ubuntu, if the window fails to open with an error about the xcb plugin, check the [desktop dependencies](development.md#linux-desktop-libraries).
+Open **Sonaform** from the applications menu.
 
 ## Your first transcript
 
-1. **Choose a recording.** Drag a file into Sonaform or select **Browse files**. To try it without using your own audio, open `speech.wav` in the project’s `tests/fixtures` folder.
+1. **Choose a recording.** Drag a file into Sonaform or select **Browse files**. To try it without using your own audio, save [this short sample](https://raw.githubusercontent.com/elfilaoussama/sonaform/v1.1.0/tests/fixtures/speech.wav) and open it in Sonaform.
 2. **Select Transcribe.** Leave the suggested settings in place. The text appears in sections. If you used the sample, search for **Monday** to find the meeting time.
 3. **Save the text.** Select **Export** and choose **Plain text**. Open the saved file to check your work.
 
@@ -57,6 +57,6 @@ Check names, figures and quotes against the recording before publishing. If a so
 
 ## Privacy and help
 
-Sonaform processes recordings on your computer. It connects to the internet during setup and when it needs to download or repair a model. It doesn’t upload your recordings, vocabulary hints or transcripts. Choose where to save exports, especially if you use a shared or synced folder.
+Sonaform processes recordings on your computer. It needs internet access to download additional models or repair damaged ones. It doesn’t upload your recordings, vocabulary hints or transcripts. Choose where to save exports, especially if you use a shared or synced folder.
 
 [Get help](help.md) · [Back to Sonaform](../README.md)

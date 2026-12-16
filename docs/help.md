@@ -4,7 +4,7 @@
 
 ## Can I use it without the internet?
 
-Yes. Look for **Ready offline** under your chosen model before disconnecting. The first setup, new model downloads, and repairs to damaged model files need an internet connection. Your recordings and transcripts stay on your computer unless you choose to share them.
+Yes. The installers include Tiny and Base. Look for **Ready offline** under your chosen model before disconnecting. Additional models and repairs to damaged files need an internet connection. Your recordings and transcripts stay on your computer unless you choose to share them.
 
 ## What can I open?
 

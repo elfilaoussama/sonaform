@@ -10,13 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="docs/getting-started.md"><strong>Get started</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/elfilaoussama/sonaform/releases/latest"><strong>Download Sonaform</strong></a> &nbsp;·&nbsp;
+  <a href="docs/getting-started.md">Installation guide</a> &nbsp;·&nbsp;
   <a href="docs/getting-started.md#your-first-transcript">Your first transcript</a> &nbsp;·&nbsp;
   <a href="docs/help.md">Get help</a>
 </p>
 
 <p align="center">
-  <em>For now, setup uses the project files. Windows and Linux are supported. Mac support is experimental.</em>
+  <em>Windows · macOS (experimental) · Ubuntu</em>
 </p>
 
 ![Sonaform showing a sample bakery interview with the line “We ran out of chairs before we ran out of bread” highlighted at 00:13.](preview.png)
@@ -35,7 +36,7 @@ The timestamp tells you where to listen in the original recording. Check the quo
 
 - **Study notes.** Search a lecture for a term you missed and read the explanation around it.
 - **Video subtitles.** Correct the wording once, then [export a timed subtitle file](docs/getting-started.md#save-your-work).
-- **A private transcript.** [Set up Sonaform](docs/getting-started.md) while you’re online, then transcribe offline.
+- **A private transcript.** [Install Sonaform](docs/getting-started.md) and transcribe offline, even the first time.
 
 ---
 
