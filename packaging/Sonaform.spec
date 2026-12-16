@@ -21,6 +21,10 @@ data += copy_metadata('huggingface_hub') + copy_metadata('tokenizers')
 libs = collect_dynamic_libs('ctranslate2') + collect_dynamic_libs('onnxruntime')
 if sys.platform == 'win32':
     import PySide6
+    # Resolve _ssl against Python's own libraries, even inside a Git shell.
+    for pattern in ('libssl-*.dll', 'libcrypto-*.dll'):
+        for dll in (Path(sys.base_prefix) / 'DLLs').glob(pattern):
+            libs.append((str(dll), '.'))
     for item in Path(PySide6.__file__).parent.glob('*140*.dll'):
         libs.append((str(item), '.'))
 
