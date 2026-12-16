@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sonaform
+Comment=Search recordings and save transcripts or subtitles
+Icon=io.github.elfilaoussama.Sonaform
+Exec=sonaform %f
+Terminal=false
+Categories=AudioVideo;Audio;

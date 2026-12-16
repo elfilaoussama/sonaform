@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.elfilaoussama.Sonaform</id>
+  <name>Sonaform</name>
+  <summary>Search recordings and turn speech into subtitles</summary>
+  <developer id="io.github.elfilaoussama"><name>elfilaoussama</name></developer>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <launchable type="desktop-id">io.github.elfilaoussama.Sonaform.desktop</launchable>
+  <description>
+    <p>Find a quote in a long interview by searching for a few words you remember. Check the time, edit the transcript and save the passage you need.</p>
+    <p>Transcribe audio and video offline. Create text notes or export timed subtitles in SRT or WebVTT format. Your recordings stay on your computer.</p>
+  </description>
+  <url type="homepage">https://github.com/elfilaoussama/sonaform</url>
+  <url type="bugtracker">https://github.com/elfilaoussama/sonaform/issues</url>
+  <screenshots>
+    <screenshot type="default"><image>https://raw.githubusercontent.com/elfilaoussama/sonaform/v1.1.0/preview.png</image></screenshot>
+  </screenshots>
+  <releases><release version="1.1.0" date="2026-12-16"/></releases>
+  <content_rating type="oars-1.1"/>
+</component>
