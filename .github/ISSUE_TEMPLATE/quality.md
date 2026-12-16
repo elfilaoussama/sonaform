@@ -1,20 +1,17 @@
 ---
-name: Recognition or usability problem
-about: Share a reproducible failure without sharing personal data
-title: "[Quality] "
+name: Report a problem
+about: Get help with setup, a transcript, or saving your work.
+title: ""
 ---
 
-## Task
-What did you need to deliver? Where did you spend unexpected effort?
+## What were you trying to do?
 
-## Reproduction
-Give the steps and expected behavior. Include a synthetic or openly licensed example only if safe to share. Never attach private audio, transcripts, vocabulary hints, names, credentials or identifying paths.
+## What happened?
+Tell us what you expected and what happened instead. If you can, list the steps that led to the problem.
 
-## Environment
-- OS and Sonaform version
-- CPU, available memory and model
-- Language mode and silence filter
-- Audio or video format, duration and approximate speaker count
+## A few details, if you know them
+- Are you using Windows, Linux, or macOS?
+- If you opened a recording, how long was it and what language was spoken?
+- Did you see an error message?
 
-## Impact
-Was an important word, number, language, time range or speaker affected? Was work lost? How long did recovery take?
+**This report will be public.** Please leave out private recordings, transcripts, names, file paths, and sign-in details.
