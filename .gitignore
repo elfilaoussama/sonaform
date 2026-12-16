@@ -29,6 +29,12 @@ release/
 *.vtt
 *.parquet
 /local-notes/
+*.pfx
+*.p12
+*.key
+*.dpapi
+*.mobileprovision
+*.msix
 /docs/research.md
 /docs/scorecard.md
 /benchmarks/results/

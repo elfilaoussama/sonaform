@@ -40,4 +40,4 @@ The timestamp tells you where to listen in the original recording. Check the quo
 
 ---
 
-Sonaform is open source. [Suggest an improvement](https://github.com/elfilaoussama/sonaform/issues/new?template=idea.md) · [Contribute](CONTRIBUTING.md) · [MIT license](LICENSE)
+Sonaform is open source. [Suggest an improvement](https://github.com/elfilaoussama/sonaform/issues/new?template=idea.md) · [Contribute](CONTRIBUTING.md) · [Code signing policy](docs/signing.md) · [MIT license](LICENSE)

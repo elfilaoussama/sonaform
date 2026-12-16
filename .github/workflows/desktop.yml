@@ -6,20 +6,34 @@ name: Sonaform desktop packages
         description: Optional numeric GitHub draft release ID for this commit
         type: string
         required: false
+      sign_windows:
+        description: Request SignPath approval for both Windows executables
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2022, ubuntu-22.04, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 100
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check signing configuration before the Windows build
+        if: runner.os == 'Windows' && inputs.sign_windows
+        env:
+          SIGNING_CONFIGURED: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT != '' && vars.SIGNPATH_POLICY != '' && vars.SIGNPATH_APP_CONFIG != '' && vars.SIGNPATH_INSTALLER_CONFIG != '' }}
+        run: |
+          if ($env:SIGNING_CONFIGURED -ne 'true') { throw 'SignPath settings are missing' }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -48,14 +62,80 @@ jobs:
           "MAKENSIS=$env:RUNNER_TEMP\nsis-3.13\Bin\makensis.exe" >> $env:GITHUB_ENV
       - run: 'python -m pip install --only-binary=:all: -r build-requirements.txt'
       - run: python packaging/build.py
+      - name: Prepare app for signing
+        if: runner.os == 'Windows' && inputs.sign_windows
+        id: app
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app-${{ github.run_attempt }}
+          path: dist/Sonaform/Sonaform.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Request app signature and wait for approval
+        if: runner.os == 'Windows' && inputs.sign_windows
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_APP_CONFIG }}
+          github-artifact-id: ${{ steps.app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: build/signed-app
+      - name: Verify signed app
+        if: runner.os == 'Windows' && inputs.sign_windows
+        shell: pwsh
+        run: |
+          $target = (Get-Item 'dist/Sonaform/Sonaform.exe').FullName
+          $signed = Join-Path 'build/signed-app' (Split-Path $target -Leaf)
+          ./packaging/check-signature.ps1 -Path $signed
+          Copy-Item -LiteralPath $signed -Destination $target -Force
+          python packaging/package.py
+      - name: Prepare installer for signing
+        if: runner.os == 'Windows' && inputs.sign_windows
+        id: installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer-${{ github.run_attempt }}
+          path: release/*-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Request installer signature and wait for approval
+        if: runner.os == 'Windows' && inputs.sign_windows
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLER_CONFIG }}
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: build/signed-installer
+      - name: Verify signed installer
+        if: runner.os == 'Windows' && inputs.sign_windows
+        shell: pwsh
+        run: |
+          $target = (Get-Item 'release/*-setup.exe').FullName
+          $signed = Join-Path 'build/signed-installer' (Split-Path $target -Leaf)
+          ./packaging/check-signature.ps1 -Path $signed
+          Copy-Item -LiteralPath $signed -Destination $target -Force
+          $digest = (Get-FileHash $target).Hash.ToLowerInvariant()
+          "$digest  $(Split-Path $target -Leaf)" | Set-Content "$target.sha256" -Encoding ascii
       - name: Install and transcribe from the Windows package
         if: runner.os == 'Windows'
+        env:
+          CHECK_SIGNATURE: ${{ inputs.sign_windows }}
         shell: pwsh
         run: |
           $setup = (Get-Item release/*-setup.exe).FullName
           $process = Start-Process -FilePath $setup -ArgumentList /S -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw 'Setup failed' }
           $app = "$env:LOCALAPPDATA\Programs\Sonaform\Sonaform.exe"
+          if ($env:CHECK_SIGNATURE -eq 'true') { ./packaging/check-signature.ps1 -Path $app }
           python -c "import subprocess, sys; subprocess.run([sys.argv[1], '--self-test', 'tests/fixtures/speech.wav', 'base'], check=True, timeout=180)" $app
       - name: Install and transcribe from the Ubuntu package
         if: runner.os == 'Linux'
@@ -82,12 +162,22 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           pattern: Sonaform-*
           path: packages
           merge-multiple: true
+      - name: Record build provenance for future release packages
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            packages/*.deb
+            packages/*.exe
+            packages/*.dmg
       - name: Check installers and attach them to the matching draft
         working-directory: packages
         env:

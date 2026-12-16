@@ -28,7 +28,7 @@ Mac support is experimental and requires macOS 14 or later. Apple has not notari
 sudo apt install ./sonaform_1.1.0_amd64.deb
 ```
 
-Open **Sonaform** from the applications menu.
+Open **Sonaform** from the applications menu. For updates through Ubuntu’s package manager, you can also [set up the signed APT repository](signing.md#ubuntu-updates-through-apt).
 
 ## Your first transcript
 
@@ -59,4 +59,4 @@ Check names, figures and quotes against the recording before publishing. If a so
 
 Sonaform processes recordings on your computer. It needs internet access to download additional models or repair damaged ones. It doesn’t upload your recordings, vocabulary hints or transcripts. Choose where to save exports, especially if you use a shared or synced folder.
 
-[Get help](help.md) · [Back to Sonaform](../README.md)
+[Get help](help.md) · [Code signing policy](signing.md) · [Back to Sonaform](../README.md)

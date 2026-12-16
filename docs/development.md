@@ -67,6 +67,8 @@ The packages in `release/` include Python, Qt, the audio decoder, the transcript
 
 ## Checking a download
 
+See the [code signing policy](signing.md) to verify the signature on the checksum list. Maintainers can follow the [publishing guide](publishing.md) to prepare new packages.
+
 Open [SHA256SUMS.txt](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/SHA256SUMS.txt). In the download folder, run the command for your system. On Mac, substitute the filename you downloaded.
 
 | System | Command |
