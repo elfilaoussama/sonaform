@@ -54,15 +54,19 @@ export function updateLinks(root, releases) {
   }
   if (latest) {
     const notes = root.querySelector('#release-notes')
+    if (notes.dataset.version && newer(notes.dataset.version, latest.version)) return
+    notes.dataset.version = latest.version
     notes.href = latest.details
     notes.textContent = 'What’s new in ' + latest.version + ' ↗'
   }
 }
 
 let checking = false
+let checkedAt = 0
 async function refresh() {
   if (checking || document.hidden) return
   checking = true
+  checkedAt = Date.now()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 8000)
   try {
@@ -82,5 +86,8 @@ async function refresh() {
 if (typeof document !== 'undefined') {
   refresh()
   setInterval(refresh, 15 * 60 * 1000)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - checkedAt > 5 * 60 * 1000) refresh()
+  })
   window.addEventListener('pageshow', event => { if (event.persisted) refresh() })
 }
