@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path.cwd()))
 from sona.runtime import VERSION
@@ -76,8 +77,17 @@ def mac(stage):
     dest = OUTPUT / f"Sonaform-{VERSION}-macos-{platform.machine()}.dmg"
     run("ditto", "dist/Sonaform.app", stage / "Sonaform.app")
     (stage / "Applications").symlink_to("/Applications")
-    run("hdiutil", "create", "-ov", "-volname", "Sonaform", "-srcfolder", stage,
-        "-format", "UDZO", dest)
+    # macOS runners can briefly hold the volume busy after copying the app.
+    for attempt in range(3):
+        proc = subprocess.run(["hdiutil", "create", "-ov", "-volname", "Sonaform",
+                               "-srcfolder", stage, "-format", "UDZO", dest],
+                              stderr=subprocess.PIPE, text=True)
+        if proc.returncode == 0:
+            break
+        print(proc.stderr, file=sys.stderr)
+        if "Resource busy" not in proc.stderr or attempt == 2:
+            proc.check_returncode()
+        time.sleep(5 * (attempt + 1))
     run("hdiutil", "verify", dest)
     return dest
 

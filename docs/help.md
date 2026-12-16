@@ -2,6 +2,14 @@
 
 [Set up the app](getting-started.md) · [Make your first transcript](getting-started.md#your-first-transcript) · [Save your work](getting-started.md#save-your-work)
 
+## How do I get updates?
+
+If you have 1.1.0, check [the latest release](https://github.com/elfilaoussama/sonaform/releases/latest) yourself. You’ll need to install the first version with notifications manually.
+
+Starting with 1.1.1, Sonaform checks GitHub once a day while open. When **Help** changes to **Update**, open that menu to view the release. You can keep working and install later. Finish transcription, export your edits and close the app before updating.
+
+Choose **Help → Check for updates** to check now. Uncheck **Check GitHub daily for updates** to stop background checks. If you installed through APT, use Ubuntu’s package manager to update. Store and Flatpak builds use their own update channels.
+
 ## Can I use it without the internet?
 
 Yes. The installers include Tiny and Base. Look for **Ready offline** under your chosen model before disconnecting. Additional models and repairs to damaged files need an internet connection. Your recordings and transcripts stay on your computer unless you choose to share them.

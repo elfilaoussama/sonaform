@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import Qt, QProcess, QTimer, QSaveFile, QIODevice, QSize
-from PySide6.QtGui import QShortcut, QKeySequence
+from PySide6.QtCore import QUrl, Qt, QProcess, QTimer, QSaveFile, QIODevice, QSize
+from PySide6.QtGui import QDesktopServices, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QWidget, QCheckBox, QProgressBar, QStackedWidget, QLineEdit,
     QMessageBox, QFileDialog, QMenu, QAbstractItemView, QScrollArea, QFrame, QInputDialog,
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from .art import Choice, Paper, icon
 from .models import MODELS, ROOT, present
 from .runtime import RESOURCES, detect, worker_command, VERSION
+from .updates import Updates, RELEASES, managed_install
 from .transcript import Cue, timestamp, render
 from .widgets import (label, symbol, button, box, panel, divider, DropArea,
                       TranscriptTable, LANGUAGES)
@@ -43,6 +44,10 @@ class Window(QWidget):
         self.language = ""
         self.setStyleSheet(Path(__file__).with_name("style.qss").read_text(encoding="utf-8"))
         layout = box(self)
+        self.managed = managed_install()
+        self.new_version = ""
+        self.updates = Updates(self)
+        self.updates.completed.connect(self.update_result)
         self.top = self.header()
         layout.addWidget(self.top)
         body = box(margin=(26, 24, 26, 26), spacing=20, horizontal=True)
@@ -106,7 +111,8 @@ class Window(QWidget):
         self.toggle = button("Transcript", "file", self.switch_panel, "flat")
         row.addWidget(self.privacy)
         row.addWidget(self.toggle)
-        row.addWidget(button("Help", "help", self.help, "flat"))
+        self.help_button = button("Help", "help", self.help_menu, "flat")
+        row.addWidget(self.help_button)
         return top
 
     def settings(self):
@@ -227,6 +233,55 @@ class Window(QWidget):
         foot.addWidget(self.duration_text)
         col.addLayout(foot)
         return card
+
+    def help_menu(self):
+        menu = QMenu(self)
+        menu.addAction("Using Sonaform", self.help)
+        menu.addSeparator()
+        if self.managed:
+            menu.addAction(f"Update through {self.managed}").setEnabled(False)
+        else:
+            if self.new_version:
+                menu.addAction(f"View Sonaform {self.new_version}…", self.view_update)
+            menu.addAction("Check for updates…", lambda: self.updates.check(manual=True))
+            daily = menu.addAction("Check GitHub daily for updates")
+            daily.setCheckable(True)
+            daily.setChecked(self.updates.automatic())
+            daily.toggled.connect(self.updates.set_automatic)
+        menu.exec(self.help_button.mapToGlobal(self.help_button.rect().bottomLeft()))
+        menu.deleteLater()
+
+    def update_result(self, version, manual):
+        if version is not None:
+            self.new_version = version
+            self.help_button.setText("Update" if version else "Help")
+            self.help_button.setToolTip(f"Sonaform {version} is available" if version else "")
+        if not manual:
+            return
+        if version is None:
+            QMessageBox.information(self, "Couldn’t check for updates",
+                "GitHub didn’t return a usable release. Try again later. You can keep working offline.")
+        elif not version:
+            QMessageBox.information(self, "You’re up to date", f"You’re using Sonaform {VERSION}.")
+        else:
+            self.view_update()
+
+    def view_update(self):
+        if not self.new_version:
+            return
+        note = ("If you use the Sonaform APT repository, update through Ubuntu. "
+                if sys.platform == "linux" else "")
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("Sonaform update")
+        dialog.setText(f"Sonaform {self.new_version} is available")
+        dialog.setInformativeText(f"You’re using {VERSION}. {note}Finish transcribing, export your work "
+                                  "and close Sonaform before installing. Opening GitHub won’t interrupt this session.")
+        view = dialog.addButton("View release on GitHub", QMessageBox.AcceptRole)
+        dialog.addButton("Later", QMessageBox.RejectRole)
+        dialog.exec()
+        if dialog.clickedButton() == view:
+            if not QDesktopServices.openUrl(QUrl(f"{RELEASES}/tag/v{self.new_version}")):
+                QMessageBox.information(self, "Open GitHub", f"Visit {RELEASES} in your browser.")
 
     def help(self):
         mod = "Cmd" if sys.platform == "darwin" else "Ctrl"
@@ -560,6 +615,8 @@ def main():
     app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     window = Window()
     window.show()
+    if not window.managed:
+        window.updates.start()
     if len(sys.argv) == 2:
         window.select(Path(sys.argv[1]))
     return app.exec()

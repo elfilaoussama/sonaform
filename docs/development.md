@@ -90,9 +90,9 @@ python packaging/build.py
 
 The build verifies model files, runs source tests in a Git checkout, creates the application with PyInstaller, runs packaged speech checks and creates platform media in `release/`. It replaces previous generated build outputs. Git source archives omit GitHub automation and its checks. Packaged speech checks still run when building from an archive.
 
-Run [Desktop packages](https://github.com/elfilaoussama/sonaform/actions/workflows/desktop.yml) manually. The workflow also installs each package on its own runner and checks transcription from the installed copy. Leave the draft ID blank for a test build.
+Run [Desktop packages](https://github.com/elfilaoussama/sonaform/actions/workflows/desktop.yml) manually. The workflow also installs each package on its own runner and checks transcription from the installed copy. Leave **prepare_draft** off for a test build.
 
-To prepare a release, create a GitHub draft with tag `vX.Y.Z` matching `sona.runtime.VERSION` and set its target to the full commit SHA on main. Run the workflow on main with that draft's numeric ID. After all four jobs pass, the workflow verifies checksums and attaches the installers and checksum list to the matching draft. Review the files and release notes, tag the tested commit and publish the draft manually.
+Change `VERSION` in `sona/runtime.py` and the version heading in `.github/release-notes.md` together. Pushing the new version to main starts a release build. Follow [the release checklist](publishing.md#release-approval) before publishing.
 
 ## Tests and limits
 

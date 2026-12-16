@@ -52,4 +52,6 @@ To stop using this source, remove `/etc/apt/sources.list.d/sonaform.list` and `/
 
 ## Privacy
 
+Starting with version 1.1.1, direct downloads check GitHub for new releases once a day while open. This sends an ordinary web request with a generic app name. It excludes file names, transcripts, recordings, device identifiers and the installed version. Disable background checks in the Help or Update menu. Manual checks contact GitHub on request.
+
 Sonaform processes audio and video on your computer. It does not send recordings, transcripts or vocabulary hints to a transcription service. The two supplied models work offline. Additional model downloads and repairs contact [Hugging Face](https://huggingface.co/privacy). Downloading a release or checking APT for updates contacts [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). These services receive ordinary request information such as an IP address and the requested file. Exports go to the location you choose.

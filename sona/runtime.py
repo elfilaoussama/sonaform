@@ -8,7 +8,7 @@ import psutil
 
 FROZEN = getattr(sys, "frozen", False)
 RESOURCES = Path(__file__).resolve().parent.parent
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 
 def model_home():
