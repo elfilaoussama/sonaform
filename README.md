@@ -20,7 +20,7 @@
   <em>Windows · macOS (experimental) · Ubuntu</em>
 </p>
 
-![Sonaform showing a sample bakery interview with the line “We ran out of chairs before we ran out of bread” highlighted at 00:13.](preview.png)
+![Sonaform showing a sample bakery interview with the line “We ran out of chairs before we ran out of bread” highlighted at 00:13.](docs/assets/preview.png)
 
 ## Find the quote
 
@@ -40,4 +40,4 @@ The timestamp tells you where to listen in the original recording. Check the quo
 
 ---
 
-Sonaform is open source. [Suggest an improvement](https://github.com/elfilaoussama/sonaform/issues/new?template=idea.md) · [Contribute](CONTRIBUTING.md) · [Code signing policy](docs/signing.md) · [MIT license](LICENSE)
+Sonaform is open source. [Suggest an improvement](https://github.com/elfilaoussama/sonaform/issues/new?template=idea.md) · [Contribute](docs/CONTRIBUTING.md) · [Code signing policy](docs/signing.md) · [MIT license](LICENSE)

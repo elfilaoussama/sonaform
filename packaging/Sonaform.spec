@@ -3,12 +3,13 @@ from pathlib import Path
 import sys
 from PyInstaller.utils.hooks import collect_dynamic_libs, collect_data_files, collect_submodules, copy_metadata
 
-root = Path(SPECPATH)
+root = Path(SPECPATH).resolve().parent
 sys.path.insert(0, str(root))
 from sona.models import manifest, verified
 from sona.runtime import VERSION
 
-data = [('sona/style.qss', 'sona'), ('sona/mark.svg', 'sona'), ('build/notices', 'notices')]
+data = [(str(root / 'sona/style.qss'), 'sona'), (str(root / 'sona/mark.svg'), 'sona'),
+        (str(root / 'build/notices'), 'notices')]
 for name in ('tiny', 'base'):
     for filename, digest in manifest(name).items():
         path = root / 'models' / name / filename
@@ -28,7 +29,8 @@ analysis = Analysis(['desktop.py'], pathex=[str(root)], binaries=libs, datas=dat
     excludes=['torch','torchvision','tensorflow','transformers','scipy','matplotlib',
               'tkinter','IPython','pandas','pytest','PyQt5','PyQt6','PySide2'])
 pyz = PYZ(analysis.pure)
-icons = {'win32': 'build/icons/Sonaform.ico', 'darwin': 'build/icons/Sonaform.icns'}
+icons = {'win32': str(root / 'build/icons/Sonaform.ico'),
+         'darwin': str(root / 'build/icons/Sonaform.icns')}
 resource = None
 if sys.platform == 'win32':
     import runpy

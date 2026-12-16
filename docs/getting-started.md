@@ -32,7 +32,7 @@ Open **Sonaform** from the applications menu. For updates through Ubuntu’s pac
 
 ## Your first transcript
 
-1. **Choose a recording.** Drag a file into Sonaform or select **Browse files**. To try it without using your own audio, save [this short sample](https://raw.githubusercontent.com/elfilaoussama/sonaform/v1.1.0/tests/fixtures/speech.wav) and open it in Sonaform.
+1. **Choose a recording.** Drag a file into Sonaform or select **Browse files**. To try it without using your own audio, save [this short sample](https://raw.githubusercontent.com/elfilaoussama/sonaform/main/docs/assets/speech.wav) and open it in Sonaform.
 2. **Select Transcribe.** Leave the suggested settings in place. The text appears in sections. If you used the sample, search for **Monday** to find the meeting time.
 3. **Save the text.** Select **Export** and choose **Plain text**. Open the saved file to check your work.
 

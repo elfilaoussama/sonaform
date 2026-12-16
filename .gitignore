@@ -16,7 +16,7 @@ release/
 *.bin
 *.part
 *.wav
-!tests/fixtures/speech.wav
+!docs/assets/speech.wav
 *.mp3
 *.m4a
 *.mp4
@@ -38,3 +38,4 @@ release/
 /docs/research.md
 /docs/scorecard.md
 /benchmarks/results/
+/.github/checks/benchmarks/results/

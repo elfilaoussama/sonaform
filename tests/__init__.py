@@ -1,1 +1,0 @@
-"""Sona test suite."""

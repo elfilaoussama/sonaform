@@ -1,6 +1,6 @@
 # Run a local comparison
 
-The benchmark calls the same isolated worker as the editor. It prints aggregate metrics, never the transcript. Models need to be installed before timing. Run from the repository root inside the project environment.
+The benchmark calls the same isolated worker as the editor. It prints aggregate metrics, never the transcript. Models need to be installed before timing. Run from the repository root inside the project environment. Set `PYTHONPATH` to `.github/checks` for this session with `export PYTHONPATH=.github/checks` in Bash or `$env:PYTHONPATH = '.github/checks'` in PowerShell.
 
 ```sh
 python -m pip install duckdb==1.4.3
@@ -28,4 +28,4 @@ Word error rate (WER) is the minimum total of substitutions, insertions and dele
 
 Real-time factor (RTF) is processing seconds divided by recording seconds. Below 1 means faster than playback. Valid cue times checks ordering, non-overlap and bounds, never acoustic alignment. Runtime failures exit with an error rather than a misleading good score. The capture temporarily buffers worker events in an OS temporary file and closes it after each run. Do not supply sensitive material on a shared machine.
 
-[Back to the development guide](../docs/development.md)
+[Back to the development guide](../../../docs/development.md)

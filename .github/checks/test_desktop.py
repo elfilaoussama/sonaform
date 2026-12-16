@@ -14,6 +14,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 from sona.__main__ import Window, FORMATS
 from sona.models import present
 
+SAMPLE = Path(__file__).resolve().parents[2] / "docs/assets/speech.wav"
+
 
 def make_video(path, speech=None):
     with av.open(str(path), "w") as output:
@@ -100,7 +102,7 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(self.w.copy_btn.isEnabled())
 
     def test_large_model_download_is_optional(self):
-        self.w.select(Path(__file__).parent / "fixtures" / "speech.wav")
+        self.w.select(SAMPLE)
         self.w.model.setCurrentIndex(self.w.model.findData("large-v3"))
         with patch("sona.__main__.present", return_value=False), patch.object(
                 QMessageBox, "question", return_value=QMessageBox.No) as ask:
@@ -112,7 +114,7 @@ class DesktopTests(unittest.TestCase):
     def test_mixed_mode_and_hints(self):
         self.w.lang.setCurrentIndex(self.w.lang.findData("mixed"))
         self.w.model.setCurrentIndex(self.w.model.findData("tiny"))
-        self.transcribe(Path(__file__).parent / "fixtures" / "speech.wav", terms="Monday, notebook")
+        self.transcribe(SAMPLE, terms="Monday, notebook")
         self.assertTrue(self.w.complete, self.w.failure)
         self.assertEqual(self.w.language, "Mixed")
         self.w.dirty = False
@@ -129,7 +131,7 @@ class DesktopTests(unittest.TestCase):
 
     @unittest.skipUnless(present("base"), "Prepare the Base model first")
     def test_transcribe_edit_export(self):
-        speech = Path(os.getenv("SONA_TEST_WAV", Path(__file__).parent / "fixtures" / "speech.wav"))
+        speech = Path(os.getenv("SONA_TEST_WAV", SAMPLE))
         self.w.model.setCurrentIndex(self.w.model.findData("base"))
         video = self.folder / "Test vidéo.mp4"
         make_video(video, speech)

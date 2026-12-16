@@ -3,3 +3,8 @@
 *.ps1 text eol=crlf
 *.png binary
 *.wav binary
+
+# Git source downloads contain the app, documentation and build inputs.
+/.github export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore

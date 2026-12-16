@@ -81,7 +81,7 @@ def build(mode):
             if item.is_file() and digest(item) != digest(unpacked / item.relative_to(root)):
                 raise RuntimeError(f"MSIX payload mismatch: {item.name}")
         subprocess.run([unpacked / "App/Sonaform.exe", "--self-test",
-                        Path("tests/fixtures/speech.wav").absolute(), "base"], check=True, timeout=180)
+                        Path("docs/assets/speech.wav").absolute(), "base"], check=True, timeout=180)
     print(dest, digest(dest).hex())
 
 

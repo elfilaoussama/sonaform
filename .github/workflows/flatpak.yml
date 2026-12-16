@@ -26,7 +26,7 @@ jobs:
       - name: Install and transcribe offline
         run: |
           flatpak install --user --noninteractive -y Sonaform.flatpak
-          clip=$(realpath tests/fixtures/speech.wav)
+          clip=$(realpath docs/assets/speech.wav)
           dbus-run-session -- xvfb-run -a flatpak run --unshare=network --filesystem="$clip:ro" "$APP" --self-test "$clip" base
       - uses: actions/upload-artifact@v4
         with:
