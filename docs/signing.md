@@ -4,7 +4,7 @@
 
 ## What you can verify today
 
-For version 1.1.0 the project signs the list of installer checksums and the Ubuntu repository index with its own OpenPGP key. Windows setup has no verified publisher signature. The Mac downloads have no Developer ID signature or Apple notarization. Your operating system may block them. Follow your device’s security policy.
+Starting with version 1.1.0 the project signs the list of installer checksums and the Ubuntu repository index with its own OpenPGP key. Windows setup has no verified publisher signature. The Mac downloads have no Developer ID signature or Apple notarization. Your operating system may block them. Follow your device’s security policy.
 
 **Sonaform Release Signing** · expires December 15, 2028
 
@@ -12,7 +12,7 @@ For version 1.1.0 the project signs the list of installer checksums and the Ubun
 CE88 1F21 7608 9872 A50F  C23A 7B76 C2EF 8A1B BBCD
 ```
 
-Get the [public key](../packaging/sonaform.asc), [checksum list](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/SHA256SUMS.txt) and [signature](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/SHA256SUMS.txt.asc). With GnuPG installed, run these commands in the download folder.
+Get the [public key](../packaging/sonaform.asc), [checksum list](https://github.com/elfilaoussama/sonaform/releases/latest/download/SHA256SUMS.txt) and [signature](https://github.com/elfilaoussama/sonaform/releases/latest/download/SHA256SUMS.txt.asc). With GnuPG installed, run these commands in the download folder.
 
 ```sh
 gpg --show-keys --fingerprint sonaform.asc

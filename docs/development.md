@@ -57,25 +57,25 @@ Missing or damaged model files download from Hugging Face on demand. Downloads u
 
 ## Packaging targets
 
-The packages in `release/` include Python, Qt, the audio decoder, the transcription engine and two multilingual models. [Choose a download](getting-started.md).
+The packages in `release/` include Python, Qt, the audio decoder, the transcription engine and two multilingual models. [Choose a download](getting-started.md). Substitute the release number for VERSION.
 
 | System | Package and instructions |
 | --- | --- |
-| Windows 10/11 x64 | Run `Sonaform-1.1.0-windows-x64-setup.exe`. Close the app before upgrades. Setup installs under your user profile and adds a Start menu shortcut. Use Installed apps to uninstall. |
-| Ubuntu 22.04 x64 and compatible newer Debian-based desktops | In the build output folder run `sudo apt install ./sonaform_1.1.0_amd64.deb`. APT can fetch missing desktop libraries. Launch Sonaform from the applications menu or with `sonaform`. Remove with `sudo apt remove sonaform`. |
+| Windows 10/11 x64 | Run `Sonaform-VERSION-windows-x64-setup.exe`. Close the app before upgrades. Setup installs under your user profile and adds a Start menu shortcut. Use Installed apps to uninstall. |
+| Ubuntu 22.04 x64 and compatible newer Debian-based desktops | In the build output folder run `sudo apt install ./sonaform_VERSION_amd64.deb`. APT can fetch missing desktop libraries. Launch Sonaform from the applications menu or with `sonaform`. Remove with `sudo apt remove sonaform`. |
 | macOS 14+ Apple silicon or Intel, experimental | Choose the `arm64` DMG for Apple silicon or `x86_64` for Intel. Drag Sonaform to Applications. To uninstall, close the app and move it to the Trash. |
 
 ## Checking a download
 
 See the [code signing policy](signing.md) to verify the signature on the checksum list. Maintainers can follow the [publishing guide](publishing.md) to prepare new packages.
 
-Open [SHA256SUMS.txt](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/SHA256SUMS.txt). In the download folder, run the command for your system. On Mac, substitute the filename you downloaded.
+Open [SHA256SUMS.txt](https://github.com/elfilaoussama/sonaform/releases/latest/download/SHA256SUMS.txt). In the download folder, run the command for your system. Replace VERSION with the release number and use the filename you downloaded.
 
 | System | Command |
 | --- | --- |
-| Windows PowerShell | `Get-FileHash .\Sonaform-1.1.0-windows-x64-setup.exe` |
-| Mac Terminal | `shasum -a 256 Sonaform-1.1.0-macos-arm64.dmg` |
-| Ubuntu Terminal | `sha256sum sonaform_1.1.0_amd64.deb` |
+| Windows PowerShell | `Get-FileHash .\Sonaform-VERSION-windows-x64-setup.exe` |
+| Mac Terminal | `shasum -a 256 Sonaform-VERSION-macos-arm64.dmg` |
+| Ubuntu Terminal | `sha256sum sonaform_VERSION_amd64.deb` |
 
 The 64 characters must match the line for your file, ignoring capitalization. If they differ, discard the file. A checksum helps detect corruption. It cannot authenticate a publisher. These packages lack a verified publisher signature and macOS notarization.
 

@@ -1,6 +1,6 @@
 # Get started with Sonaform
 
-Choose your computer below to download Sonaform 1.1.0. Everything you need for your first transcript is included. Close Sonaform first if you’re updating.
+Choose your computer below. The [latest release](https://github.com/elfilaoussama/sonaform/releases/latest) has everything you need for your first transcript. Before updating, finish transcription, export your edits and close Sonaform.
 
 **[Windows](#windows)** · **[Mac](#mac)** · **[Ubuntu](#ubuntu)** · **[Make your first transcript](#your-first-transcript)**
 
@@ -8,7 +8,7 @@ Choose your computer below to download Sonaform 1.1.0. Everything you need for y
 
 ## Windows
 
-1. [Download Windows setup](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/Sonaform-1.1.0-windows-x64-setup.exe) for Windows 10 or 11 on a 64-bit Intel or AMD PC.
+1. On the [latest release page](https://github.com/elfilaoussama/sonaform/releases/latest), choose **Windows setup** for Windows 10 or 11 on a 64-bit Intel or AMD PC.
 2. Open the downloaded file and follow the setup instructions.
 3. Open **Sonaform** from the Start menu.
 
@@ -16,16 +16,16 @@ Choose your computer below to download Sonaform 1.1.0. Everything you need for y
 
 Mac support is experimental and requires macOS 14 or later. Apple has not notarized these downloads.
 
-1. Choose **Apple menu → About This Mac**. If you see **Chip** and an Apple M-series name, [download for Apple silicon](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/Sonaform-1.1.0-macos-arm64.dmg). If you see **Processor** and Intel, [download for Intel](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/Sonaform-1.1.0-macos-x86_64.dmg).
+1. Choose **Apple menu → About This Mac**. On the [latest release page](https://github.com/elfilaoussama/sonaform/releases/latest), choose the Apple silicon download if you see **Chip** and an Apple M-series name. Choose the Intel download if you see **Processor** and Intel.
 2. Open the downloaded disk image. Drag **Sonaform** to **Applications**.
 3. Eject the disk image and open **Sonaform** from Applications.
 
 ## Ubuntu
 
-[Download the Ubuntu package](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.0/sonaform_1.1.0_amd64.deb) for Ubuntu 22.04 on a 64-bit Intel or AMD computer. Open a terminal in the folder where you saved the file and run the following command. Ubuntu may need an internet connection to install missing system libraries.
+On the [latest release page](https://github.com/elfilaoussama/sonaform/releases/latest), choose **Ubuntu package** for Ubuntu 22.04 on a 64-bit Intel or AMD computer. Open a terminal in the download folder. Replace VERSION in the command below with the number in your downloaded filename. Ubuntu may need an internet connection to install missing system libraries.
 
 ```sh
-sudo apt install ./sonaform_1.1.0_amd64.deb
+sudo apt install ./sonaform_VERSION_amd64.deb
 ```
 
 Open **Sonaform** from the applications menu. For updates through Ubuntu’s package manager, you can also [set up the signed APT repository](signing.md#ubuntu-updates-through-apt).

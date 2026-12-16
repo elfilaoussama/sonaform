@@ -8,7 +8,7 @@ On main, a version change starts [Desktop packages](https://github.com/elfilaous
 
 1. Check both workflows, the draft commit, the release notes and the installer hashes. If a job failed, retry failed jobs. If code changed, use **Run workflow → prepare_draft** on the corrected main commit. Resolve any older draft for that version first. The workflow refuses to replace another commit’s draft or reuse a tag.
 2. Follow [Linux and release integrity](#linux-and-release-integrity) below. Keep the release key offline. Do not publish until the draft has all four installers, the checksum list and the seven verification files.
-3. Check current platform signing status, the upgrade path, download instructions and versioned links. Approve by publishing the reviewed draft as the latest stable release, targeting its tested commit. Verify the tag, public downloads and APT update. Update the Flatpak source pin and public setup links.
+3. Check current platform signing status, the upgrade path, download instructions and versioned links. Approve by publishing the reviewed draft as the latest stable release, targeting its tested commit. Verify the tag, public downloads and APT update. Update the Flatpak source pin. The public setup guide follows the latest stable release.
 4. Confirm that an earlier notification-enabled app sees the release and that the current app offers no update. For a bad release, stop distribution and prepare a higher patch version. The app never instructs people to downgrade.
 
 ## Microsoft Store
