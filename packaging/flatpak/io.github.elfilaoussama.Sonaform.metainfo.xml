@@ -11,11 +11,14 @@
     <p>Find a quote in a long interview by searching for a few words you remember. Check the time, edit the transcript and save the passage you need.</p>
     <p>Transcribe audio and video offline. Create text notes or export timed subtitles in SRT or WebVTT format. Your recordings stay on your computer.</p>
   </description>
-  <url type="homepage">https://github.com/elfilaoussama/sonaform</url>
+  <url type="homepage">https://elfilaoussama.github.io/sonaform/</url>
   <url type="bugtracker">https://github.com/elfilaoussama/sonaform/issues</url>
   <screenshots>
-    <screenshot type="default"><image>https://raw.githubusercontent.com/elfilaoussama/sonaform/v1.1.1/docs/assets/preview.png</image></screenshot>
+    <screenshot type="default"><image>https://raw.githubusercontent.com/elfilaoussama/sonaform/v1.2.0/docs/assets/preview.png</image></screenshot>
   </screenshots>
-  <releases><release version="1.1.1" date="2026-12-16"/></releases>
+  <releases>
+    <release version="1.2.0" date="2026-12-16"/>
+    <release version="1.1.1" date="2026-12-16"/>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>

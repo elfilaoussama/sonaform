@@ -2,13 +2,19 @@
 
 [Set up the app](getting-started.md) · [Make your first transcript](getting-started.md#your-first-transcript) · [Save your work](getting-started.md#save-your-work)
 
+## Where can I find help?
+
+In 1.2.0 for Windows and Ubuntu, open **Help → Getting started** or press **F1** for a quick guide. Choose **Keyboard shortcuts** to see the keys for opening, transcribing and saving a recording. **About Sonaform** shows your installed version.
+
 ## How do I get updates?
 
-If you have 1.1.0, check [the latest release](https://github.com/elfilaoussama/sonaform/releases/latest) yourself. You’ll need to install the first version with notifications manually.
+Choose **Help → Check for updates** to check now. Open **Updates** beside Help and turn on **Check for updates automatically** for daily checks. **What’s new** shows release notes. Stable is the default. Choose Beta only if you want to try early releases. Switching back to Stable waits for a newer stable version.
 
-Starting with 1.1.1, Sonaform checks GitHub once a day while open. When **Help** changes to **Update**, open that menu to view the release. You can keep working and install later. Finish transcription, export your edits and close the app before updating.
+Choose **Download update** and keep working. You can pause and resume the download. On Windows, export your edits and choose **Restart and update**. If you prefer, turn on **Download updates automatically** and **Install when I quit**. Installation waits until the download is verified and you quit with no active transcription or unsaved changes. On Ubuntu, finish in the system installer or use APT. Microsoft Store and Flatpak handle their own updates.
 
-Choose **Help → Check for updates** to check now. Uncheck **Check GitHub daily for updates** to stop background checks. If you installed through APT, use Ubuntu’s package manager to update. Store and Flatpak builds use their own update channels.
+**Using a Mac?** The latest Mac version is 1.1.1. Check the [Mac downloads](https://elfilaoussama.github.io/sonaform/#downloads) for new versions.
+
+**Using 1.1.1 or earlier on Windows or Ubuntu?** Export your work and close the app. Install the [latest version for your computer](https://elfilaoussama.github.io/sonaform/#downloads) once to get these controls. The new Windows app uses a separate installation folder. If you have two shortcuts, check the installed version under **Updates**. Keep your downloaded models in place.
 
 ## Can I use it without the internet?
 

@@ -27,8 +27,8 @@ modules:
       - install -Dm644 io.github.elfilaoussama.Sonaform.metainfo.xml /app/share/metainfo/io.github.elfilaoussama.Sonaform.metainfo.xml
     sources:
       - type: file
-        url: https://github.com/elfilaoussama/sonaform/releases/download/v1.1.1/sonaform_1.1.1_amd64.deb
-        sha256: fd5ed92edde45cf85a2eebcbcc4e73fd0789b2b799dd4d71b599c7e813910080
+        url: https://github.com/elfilaoussama/sonaform/releases/download/v1.2.0/sonaform_1.2.0_amd64.deb
+        sha256: ff2d95add2f64c83f86a310acb4776b97506004789216050fd598a081072227d
         dest-filename: sonaform.deb
         only-arches: [x86_64]
       - type: file

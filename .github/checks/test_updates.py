@@ -110,9 +110,9 @@ class UpdateTests(unittest.TestCase):
         with patch.object(w, "view_update") as prompt:
             w.update_result("1.10.0", False)
             self.assertTrue(w.dirty)
-            self.assertEqual(w.help_button.text(), "Update")
+            self.assertEqual(w.update_button.text(), "Update")
             prompt.assert_not_called()
             w.update_result("1.10.0", True)
-            prompt.assert_called_once()
+            prompt.assert_not_called()
         w.dirty = False
         w.close()

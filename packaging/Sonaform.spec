@@ -25,7 +25,7 @@ if sys.platform == 'win32':
         libs.append((str(item), '.'))
 
 analysis = Analysis(['desktop.py'], pathex=[str(root)], binaries=libs, datas=data,
-    hiddenimports=collect_submodules('av') + ['faster_whisper.vad', 'onnxruntime', 'tokenizers'],
+    hiddenimports=collect_submodules('av') + ['faster_whisper.vad', 'onnxruntime', 'tokenizers', '_cffi_backend'],
     excludes=['torch','torchvision','tensorflow','transformers','scipy','matplotlib',
               'tkinter','IPython','pandas','pytest','PyQt5','PyQt6','PySide2'])
 pyz = PYZ(analysis.pure)

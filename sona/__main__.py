@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import QUrl, Qt, QProcess, QTimer, QSaveFile, QIODevice, QSize
-from PySide6.QtGui import QDesktopServices, QShortcut, QKeySequence
+from PySide6.QtCore import Qt, QProcess, QTimer, QSaveFile, QIODevice, QSize
+from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QWidget, QCheckBox, QProgressBar, QStackedWidget, QLineEdit,
     QMessageBox, QFileDialog, QMenu, QAbstractItemView, QScrollArea, QFrame, QInputDialog,
@@ -12,8 +12,10 @@ from PySide6.QtWidgets import (
 
 from .art import Choice, Paper, icon
 from .models import MODELS, ROOT, present
-from .runtime import RESOURCES, detect, worker_command, VERSION
-from .updates import Updates, RELEASES, managed_install
+from .runtime import RESOURCES, detect, worker_command
+from .updates import Updates, managed_install
+from .update_panel import UpdatePanel, show_history
+from .help_menu import help_button
 from .transcript import Cue, timestamp, render
 from .widgets import (label, symbol, button, box, panel, divider, DropArea,
                       TranscriptTable, LANGUAGES)
@@ -49,6 +51,8 @@ class Window(QWidget):
         self.updates = Updates(self)
         self.updates.completed.connect(self.update_result)
         self.top = self.header()
+        self.update_panel = None
+        self.updates.changed.connect(self.update_badge)
         layout.addWidget(self.top)
         body = box(margin=(26, 24, 26, 26), spacing=20, horizontal=True)
         self.body = body
@@ -92,8 +96,13 @@ class Window(QWidget):
     def reflow(self):
         narrow = self.width() < 835
         self.privacy.setVisible(not narrow)
+        self.help_button.setText("" if self.width() < 590 else "Help")
+        self.update_badge()
         self.toggle.setVisible(narrow)
-        self.toggle.setText("Recording" if self.show_results else "Transcript")
+        action = "Recording" if self.show_results else "Transcript"
+        self.toggle.setText(action if self.width() >= 475 else "")
+        self.toggle.setToolTip(action)
+        self.toggle.setAccessibleName(action)
         self.left.setMaximumWidth(16777215 if narrow else 452)
         self.left.setVisible(not narrow or not self.show_results)
         self.right.setVisible(not narrow or self.show_results)
@@ -111,7 +120,10 @@ class Window(QWidget):
         self.toggle = button("Transcript", "file", self.switch_panel, "flat")
         row.addWidget(self.privacy)
         row.addWidget(self.toggle)
-        self.help_button = button("Help", "help", self.help_menu, "flat")
+        self.help_button = help_button(self)
+        self.update_button = button("Updates", "refresh", self.view_update, "flat")
+        self.update_button.setAccessibleName("Software updates")
+        row.addWidget(self.update_button)
         row.addWidget(self.help_button)
         return top
 
@@ -234,69 +246,37 @@ class Window(QWidget):
         col.addLayout(foot)
         return card
 
-    def help_menu(self):
-        menu = QMenu(self)
-        menu.addAction("Using Sonaform", self.help)
-        menu.addSeparator()
-        if self.managed:
-            menu.addAction(f"Update through {self.managed}").setEnabled(False)
-        else:
-            if self.new_version:
-                menu.addAction(f"View Sonaform {self.new_version}…", self.view_update)
-            menu.addAction("Check for updates…", lambda: self.updates.check(manual=True))
-            daily = menu.addAction("Check GitHub daily for updates")
-            daily.setCheckable(True)
-            daily.setChecked(self.updates.automatic())
-            daily.toggled.connect(self.updates.set_automatic)
-        menu.exec(self.help_button.mapToGlobal(self.help_button.rect().bottomLeft()))
-        menu.deleteLater()
+    def whats_new(self):
+        show_history(self, self.updates)
+
+    def update_badge(self):
+        ready = self.updates.phase == "ready"
+        title = "Restart" if ready and sys.platform != "linux" else ("Update" if self.new_version else "Updates")
+        self.update_button.setText("" if self.width() < 590 else title)
+        self.update_button.setIcon(icon("refresh", "#bf401b" if self.new_version else "#515974"))
+        self.update_button.setToolTip(f"Sonaform {self.new_version} available" if self.new_version else "Software updates")
 
     def update_result(self, version, manual):
         if version is not None:
             self.new_version = version
-            self.help_button.setText("Update" if version else "Help")
-            self.help_button.setToolTip(f"Sonaform {version} is available" if version else "")
-        if not manual:
-            return
-        if version is None:
-            QMessageBox.information(self, "Couldn’t check for updates",
-                "GitHub didn’t return a usable release. Try again later. You can keep working offline.")
-        elif not version:
-            QMessageBox.information(self, "You’re up to date", f"You’re using Sonaform {VERSION}.")
-        else:
-            self.view_update()
+        self.update_badge()
 
     def view_update(self):
-        if not self.new_version:
-            return
-        note = ("If you use the Sonaform APT repository, update through Ubuntu. "
-                if sys.platform == "linux" else "")
-        dialog = QMessageBox(self)
-        dialog.setWindowTitle("Sonaform update")
-        dialog.setText(f"Sonaform {self.new_version} is available")
-        dialog.setInformativeText(f"You’re using {VERSION}. {note}Finish transcribing, export your work "
-                                  "and close Sonaform before installing. Opening GitHub won’t interrupt this session.")
-        view = dialog.addButton("View release on GitHub", QMessageBox.AcceptRole)
-        dialog.addButton("Later", QMessageBox.RejectRole)
-        dialog.exec()
-        if dialog.clickedButton() == view:
-            if not QDesktopServices.openUrl(QUrl(f"{RELEASES}/tag/v{self.new_version}")):
-                QMessageBox.information(self, "Open GitHub", f"Visit {RELEASES} in your browser.")
+        if self.update_panel is None:
+            self.update_panel = UpdatePanel(self)
+        self.update_panel.refresh()
+        self.update_panel.show()
+        self.update_panel.raise_()
+        self.update_panel.activateWindow()
 
-    def help(self):
-        mod = "Cmd" if sys.platform == "darwin" else "Ctrl"
-        QMessageBox.information(self, f"Sonaform {VERSION}",
-            f"Recommended for this device  ·  {self.profile.model.title()}  ·  "
-            f"{self.profile.threads} CPU threads\n\n"
-            f"Open one recording ({mod}+O), select the language or use detection, then press "
-            f"Transcribe ({mod}+Enter). For videos Sonaform reads the first audio track.\n\n"
-            "Try Base for daily use and Small for a closer review. Turbo and Large-v3 are "
-            "large optional downloads that may run slower than playback. Audio stays local.\n\n"
-            "Mixed languages rechecks the language across speech windows. Short switches may be missed. "
-            "Vocabulary hints can improve spelling or introduce incorrect words. Check the result.\n\n"
-            f"Double-click text to edit it. Click outside the row to finish. {mod}+F filters rows. "
-            f"Copy and Export always include all nonempty rows. {mod}+S saves plain text.\n\n"
-            "Export before closing. Transcripts are kept in memory only.")
+    def restart_for_update(self):
+        if self.job or self.dirty:
+            QMessageBox.information(self.update_panel, "Finish your work first",
+                "Finish your transcription and export any unsaved changes before updating.")
+            return
+        if self.updates.apply(True):
+            self.update_panel.hide()
+            self.close()
 
     def set_terms(self):
         dialog = QInputDialog(self)
@@ -593,6 +573,7 @@ class Window(QWidget):
         self.state.setToolTip(str(dest))
 
     def closeEvent(self, event):
+        safe = not self.job and not self.dirty
         if self.job:
             if QMessageBox.question(self, "Stop transcription?",
                     "Stop processing and close? All unsaved text will be lost.",
@@ -606,6 +587,15 @@ class Window(QWidget):
         elif not self.discard():
             event.ignore()
             return
+        if (safe and self.updates.phase == "ready" and sys.platform != "linux"
+                and self.updates.settings.value("onExit", False, type=bool)):
+            if not self.updates.apply(False):
+                event.ignore()
+                self.view_update()
+                return
+        self.updates.cancel.set()
+        if self.update_panel:
+            self.update_panel.hide()
         event.accept()
 
 

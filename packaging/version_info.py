@@ -7,7 +7,7 @@ from PyInstaller.utils.win32.versioninfo import (VSVersionInfo, FixedFileInfo, S
     StringTable, StringStruct, VarFileInfo, VarStruct)
 from sona.runtime import VERSION
 
-number = tuple(map(int, VERSION.split("."))) + (0,)
+number = tuple(map(int, VERSION.split("-")[0].split("."))) + (0,)
 resource = VSVersionInfo(
     ffi=FixedFileInfo(filevers=number, prodvers=number, mask=63, flags=0,
                       OS=0x40004, fileType=1, subtype=0, date=(0, 0)),

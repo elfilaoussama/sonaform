@@ -1,4 +1,8 @@
 av==16.1.0
+cffi==2.1.1
+pycparser==3.12
+PyNaCl==1.6.2
+velopack==1.2.161 ; sys_platform == "win32" or sys_platform == "darwin"
 certifi==2026.11.20
 charset-normalizer==3.5.3
 colorama==0.4.6

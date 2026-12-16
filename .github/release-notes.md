@@ -1,7 +1,9 @@
-## What’s new in 1.1.1
+## What’s new in 1.2.0
 
-**Find out when an update is ready without leaving your transcript.** Sonaform checks GitHub once a day while it’s open. When a newer version is available, **Help** changes to **Update**. You decide when to open the release page and install it.
+This update is available for Windows and Ubuntu. Mac downloads remain at 1.1.1.
 
-Choose **Help → Check for updates** to check now. To stay offline, turn off **Check GitHub daily for updates** in the same menu. Your recordings and transcripts stay on your computer.
+**Update on your own schedule.** Open **Updates** to check for a new version, see what changed or choose when to download. Keep working while the download runs. You can pause and resume it later.
 
-If you’re upgrading from 1.1.0, install this version once to start receiving notifications. Export your work and close Sonaform first.
+On Windows, choose **Restart and update** when you’re finished, or let Sonaform install when you quit. Export your edits first. On Ubuntu, confirm installation in your software manager.
+
+Coming from 1.1.1 or earlier? Export your transcript, close Sonaform and install this release once to get the new controls. On Windows, open the new shortcut and confirm that **Updates** shows 1.2.0. Your previous installation may still appear in Installed apps.

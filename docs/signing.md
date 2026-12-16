@@ -12,7 +12,7 @@ Starting with version 1.1.0 the project signs the list of installer checksums an
 CE88 1F21 7608 9872 A50F  C23A 7B76 C2EF 8A1B BBCD
 ```
 
-Get the [public key](../packaging/sonaform.asc), [checksum list](https://github.com/elfilaoussama/sonaform/releases/latest/download/SHA256SUMS.txt) and [signature](https://github.com/elfilaoussama/sonaform/releases/latest/download/SHA256SUMS.txt.asc). With GnuPG installed, run these commands in the download folder.
+Get the [public key](../packaging/sonaform.asc), [checksum list](https://github.com/elfilaoussama/sonaform/releases/latest/download/SHA256SUMS.txt) and [signature](https://github.com/elfilaoussama/sonaform/releases/latest/download/SHA256SUMS.txt.asc). For the Mac 1.1.1 installers, use the [1.1.1 checksum list](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.1/SHA256SUMS.txt) and its [matching signature](https://github.com/elfilaoussama/sonaform/releases/download/v1.1.1/SHA256SUMS.txt.asc). With GnuPG installed, run these commands in the download folder.
 
 ```sh
 gpg --show-keys --fingerprint sonaform.asc
@@ -52,6 +52,6 @@ To stop using this source, remove `/etc/apt/sources.list.d/sonaform.list` and `/
 
 ## Privacy
 
-Starting with version 1.1.1, direct downloads check GitHub for new releases once a day while open. This sends an ordinary web request with a generic app name. It excludes file names, transcripts, recordings, device identifiers and the installed version. Disable background checks in the Help or Update menu. Manual checks contact GitHub on request.
+Starting with version 1.1.1, direct downloads check GitHub for new releases once a day while open. This sends an ordinary web request with a generic app name. It excludes file names, transcripts, recordings, device identifiers and the installed version. In 1.2.0, open **Updates** and turn off **Check for updates automatically** to disable background checks. Background downloads and installation on exit are opt-in. The app checks a signed release manifest and verifies the downloaded files before offering installation. The update key is separate from the operating system’s publisher identity. Manual checks contact GitHub on request.
 
 Sonaform processes audio and video on your computer. It does not send recordings, transcripts or vocabulary hints to a transcription service. The two supplied models work offline. Additional model downloads and repairs contact [Hugging Face](https://huggingface.co/privacy). Downloading a release or checking APT for updates contacts [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). These services receive ordinary request information such as an IP address and the requested file. Exports go to the location you choose.

@@ -21,19 +21,30 @@ def run(*args):
     subprocess.run(args, check=True)
 
 
+def bundle(channel, source, icon):
+    import json
+    tool = ([str(Path(os.environ["DOTNET_ROOT"]) / "dotnet.exe"), os.environ["VPK_DLL"]]
+            if os.environ.get("VPK_DLL") else ["vpk"])
+    output = Path("build/velopack") / channel
+    output.mkdir(parents=True, exist_ok=True)
+    run(*tool, "pack", "-u", "SonaformDesktop", "-v", VERSION, "-p", source,
+        "--packTitle", "Sonaform", "--packAuthors", "Sonaform", "--channel", channel,
+        "--runtime", "win-x64" if channel == "win" else channel.replace("x86_64", "x64"),
+        "--mainExe", "Sonaform.exe" if channel == "win" else "Sonaform",
+        "-i", icon, "--delta", "BestSpeed", "-o", output)
+    index = output / f"releases.{channel}.json"
+    shutil.copy2(index, OUTPUT)
+    for asset in json.loads(index.read_bytes())["Assets"]:
+        if asset["Version"] == VERSION:
+            shutil.copy2(output / asset["FileName"], OUTPUT)
+    return output
+
+
 def windows():
-    # Only delete files we actually ship. Keep user-created files and model data.
-    removal = []
-    for entry in sorted(APP.rglob("*"), key=lambda p: -len(p.parts)):
-        command = "RMDir" if entry.is_dir() else "Delete"
-        relative = str(entry.relative_to(APP)).replace("$", "$$")
-        removal.append(f'{command} "$INSTDIR\\{relative}"')
-    Path("build/remove-files.nsh").write_text("\n".join(removal), encoding="utf-8-sig")
-    compiler = os.environ.get("MAKENSIS") or shutil.which("makensis")
-    if not compiler:
-        raise RuntimeError("Set MAKENSIS to the path to makensis.exe")
-    run(compiler, "/V2", f"/DVERSION={VERSION}", "packaging/setup.nsi")
-    return OUTPUT / f"Sonaform-{VERSION}-windows-x64-setup.exe"
+    folder = bundle("win", APP, "build/icons/Sonaform.ico")
+    dest = OUTPUT / f"Sonaform-{VERSION}-windows-x64-setup.exe"
+    shutil.copy2(folder / "SonaformDesktop-win-Setup.exe", dest)
+    return dest
 
 
 def linux(stage):
@@ -75,7 +86,11 @@ Categories=AudioVideo;Audio;
 
 def mac(stage):
     dest = OUTPUT / f"Sonaform-{VERSION}-macos-{platform.machine()}.dmg"
-    run("ditto", "dist/Sonaform.app", stage / "Sonaform.app")
+    channel = f"osx-{platform.machine()}"
+    folder = bundle(channel, "dist/Sonaform.app", "build/icons/Sonaform.icns")
+    run("ditto", "-x", "-k", next(folder.glob("*-Portable.zip")), stage)
+    if not (stage / "Sonaform.app/Contents/MacOS/UpdateMac").is_file():
+        raise RuntimeError("Missing Mac update helper")
     (stage / "Applications").symlink_to("/Applications")
     # macOS runners can briefly hold the volume busy after copying the app.
     for attempt in range(3):

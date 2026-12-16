@@ -25,6 +25,24 @@ class DraftTests(unittest.TestCase):
             self.assertEqual(body[key], self.draft[key])
         self.assertIn("windows-x64-setup.exe", body["body"])
 
+    def test_previous_mac_requires_both_published_images(self):
+        previous = "1.1.1"
+        old = dict(draft=False, prerelease=False, assets=[
+            dict(name=f"Sonaform-{previous}-macos-{arch}.dmg", state="uploaded", size=42)
+            for arch in ("arm64", "x86_64")])
+        req = Mock(side_effect=[{"tag_name": "v"+previous}, {"sha": self.sha}, [], old, [], self.draft])
+        with patch.dict(self.prepare.__globals__, api=req):
+            self.prepare(VERSION, self.sha, previous)
+        body = req.call_args.args[1]["body"]
+        self.assertIn("Mac 1.1.1 (previous release)", body)
+        self.assertIn("/v1.1.1/Sonaform-1.1.1-macos-arm64.dmg", body)
+        self.assertNotIn(f"Sonaform-{VERSION}-macos-", body)
+        for change in [dict(draft=True), dict(prerelease=True), dict(assets=old["assets"][:1])]:
+            req = Mock(side_effect=[{"tag_name": "v"+previous}, {"sha": self.sha}, [], {**old, **change}])
+            with patch.dict(self.prepare.__globals__, api=req), self.assertRaises(ValueError):
+                self.prepare(VERSION, self.sha, previous)
+            self.assertTrue(all(len(c.args) == 1 for c in req.call_args_list))
+
     def test_never_retarget_or_republish(self):
         for draft, tags in [({**self.draft, "draft": False}, []),
                             ({**self.draft, "target_commitish": "other"}, []),

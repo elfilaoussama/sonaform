@@ -81,7 +81,7 @@ The 64 characters must match the line for your file, ignoring capitalization. If
 
 ## Build installers
 
-To produce installation media, use a clean checkout and a separate build environment. On Windows make NSIS 3.13 available on PATH or point MAKENSIS to makensis.exe. Ubuntu needs dpkg-deb and the Qt display libraries listed in `packaging/package.py`. macOS uses ditto and hdiutil.
+To produce installation media, use a clean checkout and a separate build environment. For Windows and macOS, install the Velopack CLI with `dotnet tool install -g vpk --version 1.2.161`. Use a local .NET 10 SDK. Ubuntu needs dpkg-deb and the Qt display libraries listed in `packaging/package.py`. macOS uses ditto and hdiutil.
 
 ```sh
 python -m pip install -r packaging/build-requirements.txt
@@ -106,7 +106,7 @@ Sonaform source is available under [MIT](../LICENSE). The license applies to the
 
 ## Third-party sources
 
-The installed application's `notices` directory includes component versions and license texts. See also [bundled notices](../packaging/licenses), [runtime versions](../requirements.txt) and [build tools](../packaging/build-requirements.txt). The following upstream sources correspond to the desktop and media libraries in 1.1.0.
+The installed application's `notices` directory includes component versions and license texts. See also [bundled notices](../packaging/licenses), [runtime versions](../requirements.txt) and [build tools](../packaging/build-requirements.txt). The following upstream sources correspond to the desktop and media libraries in 1.2.0.
 
 - [Qt 6.10.3 source modules](https://download.qt.io/archive/qt/6.10/6.10.3/submodules/) and [Qt for Python 6.10.3](https://github.com/pyside/pyside-setup/tree/v6.10.3)
 - [PyAV 16.1.0](https://github.com/PyAV-Org/PyAV/tree/v16.1.0), [FFmpeg 8.0.1](https://github.com/FFmpeg/FFmpeg/tree/n8.0.1) and [PyAV's FFmpeg dependencies, patches and build scripts](https://github.com/PyAV-Org/pyav-ffmpeg/tree/8.0.1-3)

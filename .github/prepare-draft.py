@@ -22,18 +22,21 @@ def app_version(source):
     return re.search(r'^VERSION = "(\d+\.\d+\.\d+)"$', source, re.M)[1]
 
 
-def release_notes(version):
+def release_notes(version, previous_mac=None):
     intro = Path(".github/release-notes.md").read_text(encoding="utf-8").strip()
     if intro.splitlines()[0] != f"## What’s new in {version}":
         raise ValueError("Update .github/release-notes.md for this version")
     repo = f"https://github.com/{REPO}"
     link = f"{repo}/releases/download/v{version}"
+    mac_version = previous_mac or version
+    mac = f"{repo}/releases/download/v{mac_version}"
+    mac_label = f"Mac {mac_version} (previous release)" if previous_mac else "Mac"
     return f"""{intro}
 
 ### Download Sonaform
 
 - [Windows setup]({link}/Sonaform-{version}-windows-x64-setup.exe) · Run the installer, then open Sonaform from Start.
-- [Mac with Apple silicon]({link}/Sonaform-{version}-macos-arm64.dmg) · [Mac with Intel]({link}/Sonaform-{version}-macos-x86_64.dmg) · Drag Sonaform to Applications.
+- {mac_label} · [Apple silicon]({mac}/Sonaform-{mac_version}-macos-arm64.dmg) · [Intel]({mac}/Sonaform-{mac_version}-macos-x86_64.dmg) · Drag Sonaform to Applications.
 - [Ubuntu package]({link}/sonaform_{version}_amd64.deb) · In the download folder, run `sudo apt install ./sonaform_{version}_amd64.deb`.
 
 Windows and macOS may warn you or block apps without verified publisher signatures. Mac builds are experimental and lack Apple notarization. Follow your device’s security policy.
@@ -52,8 +55,15 @@ def installers(version):
             f"Sonaform-{version}-macos-arm64.dmg", f"Sonaform-{version}-macos-x86_64.dmg")
 
 
-def verify(folder, version):
+def verify(folder, version, previous_mac=None):
     files = installers(version)
+    if previous_mac:
+        if (not re.fullmatch(r"\d+\.\d+\.\d+", previous_mac)
+                or tuple(map(int, previous_mac.split("."))) >= tuple(map(int, version.split(".")))):
+            raise ValueError("Specify an older public Mac release")
+        if list(folder.glob("*.dmg")) or list(folder.glob("Sonaform-osx-*.json")):
+            raise ValueError("Keep older Mac builds in their original release")
+        files = files[:2]
     hashes = {name: checksum(folder / name) for name in files}
     manifest = folder / "SHA256SUMS.txt"
     if sorted(manifest.read_text("ascii").splitlines()) != sorted(
@@ -88,10 +98,26 @@ cmp "$tmp/signed" Release
     for name in ("SHA256SUMS.txt", "SHA256SUMS.txt.asc", "sonaform.asc", "Packages",
                  "Packages.gz", "Release", "Release.gpg", "InRelease"):
         hashes[name] = checksum(folder / name)
+    # Every updater must receive only the files authenticated by its platform manifest.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from sona.delivery import authenticate
+    platforms = ("win", "linux") if previous_mac else ("win", "osx-arm64", "osx-x86_64", "linux")
+    for platform in platforms:
+        name = f"Sonaform-{platform}.json"
+        data = authenticate((folder / name).read_bytes(), version, current="0.0.0", platform_id=platform)
+        hashes[name] = checksum(folder / name)
+        for asset in data["assets"]:
+            path = folder / asset["FileName"]
+            if platform == "linux" and path.name != files[1]:
+                raise ValueError("Mismatched Ubuntu package")
+            digest = checksum(path)
+            if digest != asset["SHA256"].lower() or path.stat().st_size != asset["Size"]:
+                raise ValueError("Update package does not match the signed manifest")
+            hashes[path.name] = digest
     return hashes
 
 
-def prepare(version, sha):
+def prepare(version, sha, previous_mac=None):
     tag = f"v{version}"
     latest = api("releases/latest")["tag_name"].removeprefix("v")
     if tuple(map(int, version.split("."))) <= tuple(map(int, latest.split("."))):
@@ -100,12 +126,17 @@ def prepare(version, sha):
         raise ValueError("Push the reviewed commit to main first")
     if any(ref["ref"] == f"refs/tags/{tag}" for ref in api(f"git/matching-refs/tags/{tag}")):
         raise ValueError("Tag already exists")
+    if previous_mac:
+        old = api(f"releases/tags/v{previous_mac}")
+        assets = {a["name"] for a in old["assets"] if a["state"] == "uploaded" and a["size"] > 0}
+        if old["draft"] or old["prerelease"] or not set(installers(previous_mac)[2:]) <= assets:
+            raise ValueError("Prior Mac installers unavailable")
     matches = [r for r in api("releases?per_page=100") if r["tag_name"] == tag]
     if len(matches) > 1:
         raise ValueError("Multiple matching drafts")
     draft = matches[0] if matches else api("releases", {
         "tag_name": tag, "name": f"Sonaform {version}", "target_commitish": sha,
-        "draft": True, "body": release_notes(version),
+        "draft": True, "body": release_notes(version, previous_mac),
     })
     if not draft["draft"] or draft["target_commitish"] != sha or draft["tag_name"] != tag:
         raise ValueError("Draft does not match this commit")
@@ -133,13 +164,14 @@ def stage(folder, draft, hashes):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--previous-mac", help="Explicitly retain both Mac downloads on an earlier release")
     parser.add_argument("--stage", action="store_true", help="Upload verified files to a draft")
     args = parser.parse_args()
     version = app_version(Path("sona/runtime.py").read_text(encoding="utf-8"))
-    hashes = verify(args.folder.resolve(), version)
+    hashes = verify(args.folder.resolve(), version, args.previous_mac)
     print(f"Verified {len(hashes)} files for {version}")
     if args.stage:
         if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"]).strip():
             raise SystemExit("Working tree changes must be committed before staging")
         sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-        stage(args.folder, prepare(version, sha), hashes)
+        stage(args.folder, prepare(version, sha, args.previous_mac), hashes)
