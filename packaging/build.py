@@ -20,4 +20,7 @@ bin_path = {"darwin": "dist/Sonaform.app/Contents/MacOS/Sonaform",
             "win32": "dist/Sonaform/Sonaform.exe"}.get(sys.platform, "dist/Sonaform/Sonaform")
 for name in ("tiny", "base"):
     run(str(Path(bin_path).absolute()), "--self-test", "tests/fixtures/speech.wav", name)
-run(python, "packaging/package.py")
+if sys.argv[1:2] == ["--store"]:
+    run(python, "packaging/store.py", sys.argv[2])
+else:
+    run(python, "packaging/package.py")

@@ -29,8 +29,12 @@ analysis = Analysis(['desktop.py'], pathex=[str(root)], binaries=libs, datas=dat
               'tkinter','IPython','pandas','pytest','PyQt5','PyQt6','PySide2'])
 pyz = PYZ(analysis.pure)
 icons = {'win32': 'build/icons/Sonaform.ico', 'darwin': 'build/icons/Sonaform.icns'}
+resource = None
+if sys.platform == 'win32':
+    import runpy
+    resource = runpy.run_path(str(root / 'packaging/version_info.py'))['resource']
 exe = EXE(pyz, analysis.scripts, [], name='Sonaform', exclude_binaries=True,
-          icon=icons.get(sys.platform), console=False, strip=False, upx=False)
+          icon=icons.get(sys.platform), version=resource, console=False, strip=False, upx=False)
 bundle = COLLECT(exe, analysis.binaries, analysis.datas, strip=False, upx=False, name='Sonaform')
 if sys.platform == 'darwin':
     app = BUNDLE(bundle, name='Sonaform.app', icon=icons['darwin'],
