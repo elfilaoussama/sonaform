@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, str(Path.cwd()))
 from sona.runtime import VERSION
@@ -85,26 +84,19 @@ Categories=AudioVideo;Audio;
 
 
 def mac(stage):
-    dest = OUTPUT / f"Sonaform-{VERSION}-macos-{platform.machine()}.dmg"
-    channel = f"osx-{platform.machine()}"
+    arch = platform.machine()
+    if arch not in ("arm64", "x86_64"):
+        raise RuntimeError("Unsupported Mac architecture")
+    channel = f"osx-{arch}"
     folder = bundle(channel, "dist/Sonaform.app", "build/icons/Sonaform.icns")
-    run("ditto", "-x", "-k", next(folder.glob("*-Portable.zip")), stage)
+    portable, = folder.glob("*-Portable.zip")
+    run("ditto", "-x", "-k", portable, stage)
     if not (stage / "Sonaform.app/Contents/MacOS/UpdateMac").is_file():
         raise RuntimeError("Missing Mac update helper")
-    (stage / "Applications").symlink_to("/Applications")
-    # macOS runners can briefly hold the volume busy after copying the app.
-    for attempt in range(3):
-        proc = subprocess.run(["hdiutil", "create", "-ov", "-volname", "Sonaform",
-                               "-srcfolder", stage, "-format", "UDZO", dest],
-                              stderr=subprocess.PIPE, text=True)
-        if proc.returncode == 0:
-            break
-        print(proc.stderr, file=sys.stderr)
-        if "Resource busy" not in proc.stderr or attempt == 2:
-            proc.check_returncode()
-        time.sleep(5 * (attempt + 1))
-    run("hdiutil", "verify", dest)
-    return dest
+    # Keep both thin builds private. Assemble one installer with mac_installer.py.
+    dest = Path("build/mac") / f"Sonaform-{VERSION}-{arch}.zip"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    return shutil.copy2(portable, dest)
 
 
 if __name__ == "__main__":

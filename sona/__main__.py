@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 
-from PySide6.QtCore import Qt, QProcess, QTimer, QSaveFile, QIODevice, QSize
+from PySide6.QtCore import Qt, QProcess, QSettings, QTimer, QSaveFile, QIODevice, QSize
 from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QWidget, QCheckBox, QProgressBar, QStackedWidget, QLineEdit,
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from .art import Choice, Paper, icon
+from . import acceleration
 from .models import MODELS, ROOT, present
 from .runtime import RESOURCES, detect, worker_command
 from .updates import Updates, managed_install
@@ -380,7 +381,7 @@ class Window(QWidget):
             answer = QMessageBox.question(
                 self, "Download model?",
                 f"{model.title()} needs a {MODELS[model][-1]} MB download from Hugging Face. "
-                "It can be slow on CPUs and requires several GB of free memory. Continue?",
+                "It needs several GB of free memory and may take longer. Continue?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer != QMessageBox.Yes:
                 return
@@ -402,6 +403,10 @@ class Window(QWidget):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.cancelled = self.complete = False
         self.failure = ""
+        self.launch_worker()
+
+    def launch_worker(self, cpu_only=False):
+        self.cpu_only = cpu_only
         self.job = QProcess(self)
         self.job.setWorkingDirectory(str(RESOURCES))
         self.job.readyReadStandardOutput.connect(self.receive)
@@ -412,11 +417,27 @@ class Window(QWidget):
         python, args = worker_command()
         self.job.start(python, [
             *args, str(self.path.absolute()), self.model.currentData(),
-            self.lang.currentData(), str(int(self.vad.isChecked())), "--terms-stdin",
+            self.lang.currentData(), str(int(self.vad.isChecked())), "--terms-stdin", "--interactive",
+            *(["--cpu-only"] if cpu_only else []),
         ])
         # Avoid exposing names and jargon in process arguments or on disk.
-        self.job.write(self.terms.encode("utf-8"))
-        self.job.closeWriteChannel()
+        self.job.write((json.dumps(self.terms) + "\n").encode("ascii"))
+
+    def optional_download(self, size):
+        settings = QSettings("Sonaform", "Performance")
+        accept = False
+        job = self.job
+        if not self.managed and not self.cancelled and not settings.value("declined", False, type=bool):
+            answer = QMessageBox.question(
+                self, "Speed up longer recordings?",
+                f"Download a one-time {size} MB add-on from NVIDIA via PyPI? "
+                "Your recordings stay on this computer. You can keep transcribing without it.",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            accept = answer == QMessageBox.Yes
+            if not accept:
+                settings.setValue("declined", True)
+        if self.job is job and not self.cancelled:
+            job.write(b"yes\n" if accept else b"no\n")
 
     def record_pid(self):
         self.pid = self.job.processId()
@@ -432,6 +453,9 @@ class Window(QWidget):
             try:
                 event = json.loads(line)
             except ValueError:
+                continue
+            if "optional_download" in event:
+                self.optional_download(event["optional_download"])
                 continue
             if "status" in event:
                 self.state.setText(event["status"])
@@ -465,8 +489,13 @@ class Window(QWidget):
     def finish(self, code, *_):
         self.receive()
         self.cleanup_partials()
+        retry = (self.job.exitStatus() == QProcess.CrashExit and not self.cpu_only
+                 and not self.cancelled and not self.cues and not self.failure and not self.complete)
         self.job.deleteLater()
         self.job = None
+        if retry:
+            self.launch_worker(cpu_only=True)
+            return
         self.show_results = True
         self.reflow()
         self.progress.hide()
@@ -493,12 +522,12 @@ class Window(QWidget):
             self.state.setText("Complete  ·  Double-click text to edit")
 
     def cleanup_partials(self):
-        folder = ROOT / self.model.currentData()
-        for path in folder.glob(f".{self.pid}-*.part"):
-            try:
-                path.unlink()
-            except OSError:
-                pass
+        for folder in (ROOT / self.model.currentData(), acceleration.folder()):
+            for path in folder.glob(f".{self.pid}-*.part"):
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
 
     def find(self):
         if self.cues:

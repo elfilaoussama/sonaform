@@ -11,9 +11,7 @@ RESOURCES = Path(__file__).resolve().parent.parent
 VERSION = "1.2.0"
 
 
-def model_home():
-    if not FROZEN:
-        return RESOURCES / "models"
+def data_home():
     home = Path.home()
     if sys.platform == "darwin":
         base = home / "Library" / "Application Support"
@@ -21,7 +19,11 @@ def model_home():
         base = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
     else:
         base = Path(os.environ.get("XDG_DATA_HOME", home / ".local" / "share"))
-    return base / "Sonaform" / "models"
+    return base / "Sonaform"
+
+
+def model_home():
+    return data_home() / "models" if FROZEN else RESOURCES / "models"
 
 
 @dataclass(frozen=True)

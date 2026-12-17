@@ -5,8 +5,8 @@
 Build and test on local machines. GitHub hosts the public source and approved downloads. No GitHub Actions runner is required.
 
 1. Update `VERSION` in `sona/runtime.py` and the heading and highlights in `.github/release-notes.md`. Use a version higher than the last public release. Keep the release candidate private until the maintainer approves sharing it.
-2. On each target machine, check out the same commit. Follow the [build guide](development.md#build-installers) with a clean build folder. Test the installed app, a transcription and the update menu. Use Windows x64, Ubuntu x64 and both Mac architectures for the four direct downloads.
-3. Collect the four installers and their matching `.sha256` files in a fresh directory. Verify each checksum against the builder’s output. On Ubuntu, run `sha256sum -c -- *.sha256` there, then `cat -- *.sha256 > SHA256SUMS.txt`. Run `bash /path/to/packaging/sign-release.sh FINGERPRINT` with the project key available locally. Keep the private key outside Git.
+2. On each target machine, check out the same commit. Follow the [build guide](development.md#build-installers) with a clean build folder. Test the installed app, a transcription and the update menu. Build for Windows x64, Ubuntu x64 and both Mac architectures. Combine the Mac builds using the steps below.
+3. Collect the three installers and their matching `.sha256` files in a fresh directory. Verify each checksum against the builder’s output. On Ubuntu, run `sha256sum -c -- *.sha256` there, then `cat -- *.sha256 > SHA256SUMS.txt`. Run `bash /path/to/packaging/sign-release.sh FINGERPRINT` with the project key available locally. Keep the private key outside Git.
 4. Include the Velopack full packages from each Windows and Mac build and the matching local `releases.CHANNEL.json` indexes. For a delta build, seed `build/velopack/CHANNEL` with the last published full package and its release index before packaging. For each channel (`win`, `osx-arm64`, `osx-x86_64`, `linux`), pipe the protected signing seed to `python packaging/sign_update.py PATH_TO_FILES CHANNEL` on the signing machine. Include `--base PREVIOUS_VERSION` only for a delta from a verified public predecessor. Retain the private key outside the checkout. Back it up securely before distributing the first installer. A fork must create its own key and change the public key in `sona/delivery.py`. The signed files expire after one year. Refresh them before expiry if the release remains current.
 5. From the repository root, run `python .github/prepare-draft.py PATH_TO_FILES`. This checks installers, APT signatures and signed update packages without uploading anything. It uses GnuPG and Bash, via Ubuntu-22.04 in WSL on Windows.
 6. Only after approval to share the release, push the reviewed commit to main. With the GitHub CLI authenticated, append `--stage` to upload to a draft for the current main commit. The command refuses published versions, existing tags and drafts targeting a different commit. It never publishes.
@@ -14,7 +14,7 @@ Build and test on local machines. GitHub hosts the public source and approved do
 
 The [download page](https://elfilaoussama.github.io/sonaform/#downloads) checks published stable releases on page load and every 15 minutes while visible. Each button follows the highest version with an uploaded installer for that platform. Drafts and previews are excluded. Check the page after publishing. The site lives on the gh-pages branch and does not require a build workflow.
 
-If the maintainer approves a Windows and Ubuntu release with Mac staying on an earlier version, include only those two installers in the signed checksum list. Supply `--previous-mac X.Y.Z` to both verification and staging. Both older Mac files must still be public. Keep their names, checksums and links on their original release.
+If the maintainer approves a Windows and Ubuntu release with Mac staying on an earlier version, include only those two installers in the signed checksum list. Supply `--previous-mac X.Y.Z` to both verification and staging. Keep the previous Mac installer public on its original release with its checksum. For 1.1.1 and earlier, retain both disk images.
 
 For a bad release, stop distribution and prepare a higher patch version. Keep the prior stable packages available for recovery.
 
@@ -24,7 +24,14 @@ On Windows, run `python packaging/build.py --store validation` for a test MSIX. 
 
 ## Windows and Mac
 
-Keep the notices about unsigned builds accurate. Windows publisher verification and Apple notarization are separate from the signed checksum list. Test the Windows setup and the installed program. Verify both Mac disk images and test each app under Gatekeeper before changing its support status.
+Keep the notices about unsigned builds accurate. Windows publisher verification and Apple notarization are separate from the signed checksum list. Test the Windows setup and the installed program. Verify the combined Mac installer on both architectures under Gatekeeper before sharing a new Mac release.
+
+### One Mac installer
+
+1. Build each native app privately with `python packaging/build.py`. Keep the two update feeds separate so installed apps receive smaller, matching updates.
+2. Put both generated ZIP files from `build/mac` and their SHA-256 files together in `build/mac` on macOS. Run `python packaging/mac_installer.py`. The build checks the versions and executable architectures, creates a single offline package and asks Apple Installer to confirm the selected component.
+3. Test the same `release/Sonaform-VERSION-macos.pkg` on Apple silicon and Intel macOS 14 or later. Verify installation to Applications, launch, bundled speech recognition, export and the matching update channel. The portable build checks on other systems only exercise the selection rules.
+4. Use the final signed or unsigned package as appropriate for the approved release and generate checksums after signing. Keep the two temporary archives private.
 
 ## Flatpak
 

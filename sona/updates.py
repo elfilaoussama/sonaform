@@ -42,7 +42,7 @@ def installer(version, system, machine):
     if system == "win32" and machine in {"amd64", "x86_64"}:
         return f"Sonaform-{version}-windows-x64-setup.exe"
     if system == "darwin" and machine in {"arm64", "x86_64"}:
-        return f"Sonaform-{version}-macos-{machine}.dmg"
+        return f"Sonaform-{version}-macos.pkg"
     if system == "linux" and machine in {"amd64", "x86_64"}:
         return f"sonaform_{version}_amd64.deb"
     raise ValueError("Unsupported architecture")
@@ -77,12 +77,16 @@ def available(payload, current=VERSION, system=sys.platform, machine=None, beta=
         raise ValueError("Incorrect release channel")
     if parsed <= version_tuple(current):
         return ""
-    name = installer(version, system, (machine or platform.machine()).lower())
+    arch = (machine or platform.machine()).lower()
+    names = {installer(version, system, arch)}
+    if system == "darwin":
+        names.add(f"Sonaform-{version}-macos-{arch}.dmg")
     assets = release.get("assets")
     if not isinstance(assets, list):
         raise ValueError("Missing files")
     for asset in assets:
-        if (isinstance(asset, dict) and asset.get("name") == name and asset.get("state") == "uploaded"
+        name = asset.get("name") if isinstance(asset, dict) else None
+        if (isinstance(name, str) and name in names and asset.get("state") == "uploaded"
                 and asset.get("browser_download_url") == f"{RELEASES}/download/{tag}/{name}"
                 and type(asset.get("size")) is int and asset["size"] > 0):
             return version

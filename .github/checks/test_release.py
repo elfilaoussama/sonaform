@@ -24,6 +24,8 @@ class DraftTests(unittest.TestCase):
         for key in ("draft", "tag_name", "target_commitish"):
             self.assertEqual(body[key], self.draft[key])
         self.assertIn("windows-x64-setup.exe", body["body"])
+        self.assertIn(f"Sonaform-{VERSION}-macos.pkg", body["body"])
+        self.assertNotIn(".dmg", body["body"])
 
     def test_previous_mac_requires_both_published_images(self):
         previous = "1.1.1"
@@ -35,7 +37,7 @@ class DraftTests(unittest.TestCase):
             self.prepare(VERSION, self.sha, previous)
         body = req.call_args.args[1]["body"]
         self.assertIn("Mac 1.1.1 (previous release)", body)
-        self.assertIn("/v1.1.1/Sonaform-1.1.1-macos-arm64.dmg", body)
+        self.assertIn("https://elfilaoussama.github.io/sonaform/#downloads", body)
         self.assertNotIn(f"Sonaform-{VERSION}-macos-", body)
         for change in [dict(draft=True), dict(prerelease=True), dict(assets=old["assets"][:1])]:
             req = Mock(side_effect=[{"tag_name": "v"+previous}, {"sha": self.sha}, [], {**old, **change}])

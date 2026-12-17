@@ -16,9 +16,9 @@ Choose your computer below. The [downloads page](https://elfilaoussama.github.io
 
 Mac support is experimental and requires macOS 14 or later. Apple has not notarized these downloads.
 
-1. Choose **Apple menu → About This Mac**. On the [downloads page](https://elfilaoussama.github.io/sonaform/#downloads), choose the Apple silicon download if you see **Chip** and an Apple M-series name. Choose the Intel download if you see **Processor** and Intel.
-2. Open the downloaded disk image. Drag **Sonaform** to **Applications**.
-3. Eject the disk image and open **Sonaform** from Applications.
+1. Choose **Mac** on the [downloads page](https://elfilaoussama.github.io/sonaform/#downloads). If the page asks about an older release, open **Apple menu → About This Mac** and match the chip or processor shown there.
+2. Open the installer and follow the steps. For an older disk image, drag **Sonaform** to **Applications** and eject the image.
+3. Open **Sonaform** from Applications.
 
 ## Ubuntu
 

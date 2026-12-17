@@ -1,10 +1,12 @@
-"""Isolated CPU worker. Stdout carries newline-delimited JSON to Qt."""
+"""Isolated transcription worker. Stdout carries newline-delimited JSON to Qt."""
 import itertools
 import json
 import os
 from pathlib import Path
 import sys
 
+from . import acceleration
+from .compute import choose_device, cpu, load_model
 from .models import prepare
 from .runtime import detect
 from .transcript import timed_cues
@@ -58,7 +60,7 @@ def chunks(container, seconds=WINDOW):
         yield pending[:filled].copy()
 
 
-def run(path, name, language, filter_silence=True, terms=None):
+def run(path, name, language, filter_silence=True, terms=None, *, cpu_only=False, ask=None):
     import av
     import numpy as np
 
@@ -76,7 +78,7 @@ def run(path, name, language, filter_silence=True, terms=None):
         emit(duration=duration)
         samples = 0
         count = 0
-        model = None
+        model = device = None
         profile = detect()
         for audio in chunks(media, profile.seconds):
             offset = delay + round(samples * 1000 / RATE)
@@ -85,24 +87,43 @@ def run(path, name, language, filter_silence=True, terms=None):
             if np.max(np.abs(audio)) < 1e-5:
                 emit(position=limit)
                 continue
-            if model is None:
+            if device is None:
                 status("Checking model…")
                 directory = prepare(name, status)
-                status(f"Loading {name.title()} on CPU…")
-                from faster_whisper import WhisperModel
-                from ctranslate2 import get_supported_compute_types
-                precision = "int8" if "int8" in get_supported_compute_types("cpu") else "float32"
-                model = WhisperModel(str(directory), device="cpu", compute_type=precision,
-                                     cpu_threads=profile.threads,
-                                     local_files_only=True)
-            status("Transcribing…")
-            segments, info = model.transcribe(
-                audio, language=None if mixed else language, multilingual=mixed, hotwords=terms,
-                beam_size=1 if name == "tiny" else 3, word_timestamps=True,
-                vad_filter=filter_silence, vad_parameters={"min_silence_duration_ms": 750},
-                condition_on_previous_text=False,
-            )
-            for cue in timed_cues(segments, offset, limit):
+                os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
+                import ctranslate2
+                device = choose_device(ctranslate2, name, duration - delay,
+                                       cpu_only=cpu_only, threads=profile.threads)
+            while True:
+                try:
+                    if model is None:
+                        status(f"Loading {name.title()}…")
+                        model = load_model(directory, device, profile.threads)
+                    status("Transcribing…")
+                    segments, info = model.transcribe(
+                        audio, language=None if mixed else language, multilingual=mixed, hotwords=terms,
+                        beam_size=1 if name == "tiny" else 3, word_timestamps=True,
+                        vad_filter=filter_silence, vad_parameters={"min_silence_duration_ms": 750},
+                        condition_on_previous_text=False,
+                    )
+                    # GPU errors can surface during lazy decoding. Commit a window
+                    # only after it succeeds so a retry never duplicates subtitles.
+                    cues = timed_cues(segments, offset, limit)
+                    if device.kind != "cpu":
+                        cues = list(cues)
+                    break
+                except (RuntimeError, ValueError, MemoryError, OSError) as exc:
+                    if device.kind == "cpu":
+                        raise
+                    model = None
+                    if (ask and device.kind == "cuda" and "cublas" in str(exc).lower()
+                            and any(word in str(exc).lower() for word in ("not found", "cannot", "could not"))):
+                        installed = acceleration.install(ask, status)
+                        ask = None
+                        if installed:
+                            continue
+                    device = cpu(ctranslate2)
+            for cue in cues:
                 if count == 0:
                     language = "Mixed" if mixed else info.language
                     emit(language=language)
@@ -116,15 +137,24 @@ def run(path, name, language, filter_silence=True, terms=None):
         emit(duration=limit, complete=True)
 
 
+def ask_download(size):
+    emit(optional_download=size)
+    return sys.stdin.buffer.readline(16).strip() == b"yes"
+
+
 def main():
     os.environ.update(OPENBLAS_NUM_THREADS="1", HF_HUB_OFFLINE="1",
                       HF_HUB_DISABLE_TELEMETRY="1", TOKENIZERS_PARALLELISM="false")
     try:
         import av
         terms = None
-        if "--terms-stdin" in sys.argv[5:]:
+        interactive = "--interactive" in sys.argv[5:]
+        if interactive:
+            terms = json.loads(sys.stdin.buffer.readline(8192)).strip()[:300] or None
+        elif "--terms-stdin" in sys.argv[5:]:
             terms = sys.stdin.buffer.read(1200).decode("utf-8").strip()[:300] or None
-        run(Path(sys.argv[1]), sys.argv[2], sys.argv[3] or None, sys.argv[4] == "1", terms)
+        run(Path(sys.argv[1]), sys.argv[2], sys.argv[3] or None, sys.argv[4] == "1", terms,
+            cpu_only="--cpu-only" in sys.argv[5:], ask=ask_download if interactive else None)
     except Exception as exc:
         if isinstance(exc, (FileNotFoundError, PermissionError)):
             message = f"Check file access and model folder permissions. {exc}"

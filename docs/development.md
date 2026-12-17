@@ -49,7 +49,11 @@ The Windows and Linux shortcuts are listed below. Use Command in place of Contro
 | [Turbo](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo) | 1.62 GB | Higher-cost multilingual pass. Benchmark it before a long job. |
 | [Large-v3](https://huggingface.co/Systran/faster-whisper-large-v3) | 3.09 GB | Full model for offline comparisons on capable hardware. Not locally benchmarked. |
 
-At startup the app estimates the available CPU cores and memory. It uses up to six threads, leaving one logical CPU free when possible. When two or fewer inference threads are available or available memory is below 2.5 GiB, it recommends Tiny and uses 45-second windows. Otherwise it recommends Base and uses 90-second windows. INT8 inference is preferred and FP32 is the fallback. These are estimates, not speed guarantees. You can manually select any model.
+At startup the app estimates the available CPU cores and memory. It uses up to six threads, leaving one logical CPU free when possible. When two or fewer inference threads are available or available memory is below 2.5 GiB, it recommends Tiny and uses 45-second windows. Otherwise it recommends Base and uses 90-second windows. You can manually select any model.
+
+The worker considers the recording length, model, available precision, free memory and GPU load. It can use CUDA on compatible PCs and experimental Metal acceleration on supported Apple silicon builds. Very short clips with Tiny or Base stay on the CPU. If accelerated decoding fails, the worker retries the unfinished window on the CPU with the same model and timestamps. No recording leaves the computer. Device selection is a heuristic and performance varies by system.
+
+On eligible Windows and Linux PCs missing cuBLAS, the desktop can offer an optional download from PyPI. It checks for at least 2 GiB free before asking, verifies the pinned wheel against its SHA-256 digest and extracts only the two libraries and their license under the user's Sonaform data folder. Declining keeps transcription available offline. Store-managed installations skip this download.
 
 Frozen apps read built-in weights from the installation and use a separate per-user directory for additional downloads. The cache is under `%LOCALAPPDATA%/Sonaform/models` on Windows, `~/.local/share/Sonaform/models` on Linux (or XDG_DATA_HOME) and `~/Library/Application Support/Sonaform/models` on macOS. It survives uninstall unless removed separately. Source checkouts use `models/` in the project.
 
@@ -63,7 +67,7 @@ The packages in `release/` include Python, Qt, the audio decoder, the transcript
 | --- | --- |
 | Windows 10/11 x64 | Run `Sonaform-VERSION-windows-x64-setup.exe`. Close the app before upgrades. Setup installs under your user profile and adds a Start menu shortcut. Use Installed apps to uninstall. |
 | Ubuntu 22.04 x64 and compatible newer Debian-based desktops | In the build output folder run `sudo apt install ./sonaform_VERSION_amd64.deb`. APT can fetch missing desktop libraries. Launch Sonaform from the applications menu or with `sonaform`. Remove with `sudo apt remove sonaform`. |
-| macOS 14+ Apple silicon or Intel, experimental | Choose the `arm64` DMG for Apple silicon or `x86_64` for Intel. Drag Sonaform to Applications. To uninstall, close the app and move it to the Trash. |
+| macOS 14+ Apple silicon or Intel, experimental | Open `Sonaform-VERSION-macos.pkg`. The installer selects the native app. For older disk images, drag Sonaform to Applications. To uninstall, close the app and move it to the Trash. |
 
 ## Checking a download
 
@@ -74,14 +78,14 @@ Open [SHA256SUMS.txt](https://github.com/elfilaoussama/sonaform/releases/latest/
 | System | Command |
 | --- | --- |
 | Windows PowerShell | `Get-FileHash .\Sonaform-VERSION-windows-x64-setup.exe` |
-| Mac Terminal | `shasum -a 256 Sonaform-VERSION-macos-arm64.dmg` |
+| Mac Terminal | `shasum -a 256 Sonaform-VERSION-macos.pkg` |
 | Ubuntu Terminal | `sha256sum sonaform_VERSION_amd64.deb` |
 
 The 64 characters must match the line for your file, ignoring capitalization. If they differ, discard the file. A checksum helps detect corruption. It cannot authenticate a publisher. These packages lack a verified publisher signature and macOS notarization.
 
 ## Build installers
 
-To produce installation media, use a clean checkout and a separate build environment. For Windows and macOS, install the Velopack CLI with `dotnet tool install -g vpk --version 1.2.161`. Use a local .NET 10 SDK. Ubuntu needs dpkg-deb and the Qt display libraries listed in `packaging/package.py`. macOS uses ditto and hdiutil.
+To produce installation media, use a clean checkout and a separate build environment. For Windows and macOS, install the Velopack CLI with `dotnet tool install -g vpk --version 1.2.161`. Use a local .NET 10 SDK. Ubuntu needs dpkg-deb and the Qt display libraries listed in `packaging/package.py`. macOS uses ditto, lipo, pkgbuild, productbuild and Installer. Follow the [Mac assembly steps](publishing.md#one-mac-installer) for the final package.
 
 ```sh
 python -m pip install -r packaging/build-requirements.txt

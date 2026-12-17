@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import av
 import numpy as np
@@ -80,6 +80,28 @@ class DesktopTests(unittest.TestCase):
             self.w.job.waitForFinished()
             self.fail("Transcription timed out")
         self.assertIsNone(self.w.job)
+
+    def test_optional_download_needs_consent(self):
+        job = Mock()
+        self.w.job = job
+        try:
+            with patch("sona.__main__.QSettings") as settings, patch.object(QMessageBox, "question") as ask:
+                settings.return_value.value.return_value = False
+                self.w.managed = "Store"
+                self.w.cancelled = False
+                self.w.optional_download(397)
+                ask.assert_not_called()
+                job.write.assert_called_with(b"no\n")
+                self.w.managed = None
+                ask.return_value = QMessageBox.Yes
+                self.w.optional_download(397)
+                job.write.assert_called_with(b"yes\n")
+                ask.return_value = QMessageBox.No
+                self.w.optional_download(397)
+                job.write.assert_called_with(b"no\n")
+                settings.return_value.setValue.assert_called_once_with("declined", True)
+        finally:
+            self.w.job = None
 
     def test_controls(self):
         self.assertFalse(self.w.action.isEnabled())

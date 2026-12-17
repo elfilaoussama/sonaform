@@ -31,12 +31,15 @@ def release_notes(version, previous_mac=None):
     mac_version = previous_mac or version
     mac = f"{repo}/releases/download/v{mac_version}"
     mac_label = f"Mac {mac_version} (previous release)" if previous_mac else "Mac"
+    mac_download = (f"[{mac_label}](https://elfilaoussama.github.io/sonaform/#downloads)"
+                    if previous_mac and tuple(map(int, previous_mac.split("."))) <= (1, 1, 1)
+                    else f"[{mac_label}]({mac}/Sonaform-{mac_version}-macos.pkg) · Open the installer and follow the steps.")
     return f"""{intro}
 
 ### Download Sonaform
 
 - [Windows setup]({link}/Sonaform-{version}-windows-x64-setup.exe) · Run the installer, then open Sonaform from Start.
-- {mac_label} · [Apple silicon]({mac}/Sonaform-{mac_version}-macos-arm64.dmg) · [Intel]({mac}/Sonaform-{mac_version}-macos-x86_64.dmg) · Drag Sonaform to Applications.
+- {mac_download}
 - [Ubuntu package]({link}/sonaform_{version}_amd64.deb) · In the download folder, run `sudo apt install ./sonaform_{version}_amd64.deb`.
 
 Windows and macOS may warn you or block apps without verified publisher signatures. Mac builds are experimental and lack Apple notarization. Follow your device’s security policy.
@@ -52,7 +55,7 @@ def checksum(path):
 
 def installers(version):
     return (f"Sonaform-{version}-windows-x64-setup.exe", f"sonaform_{version}_amd64.deb",
-            f"Sonaform-{version}-macos-arm64.dmg", f"Sonaform-{version}-macos-x86_64.dmg")
+            f"Sonaform-{version}-macos.pkg")
 
 
 def verify(folder, version, previous_mac=None):
@@ -61,7 +64,7 @@ def verify(folder, version, previous_mac=None):
         if (not re.fullmatch(r"\d+\.\d+\.\d+", previous_mac)
                 or tuple(map(int, previous_mac.split("."))) >= tuple(map(int, version.split(".")))):
             raise ValueError("Specify an older public Mac release")
-        if list(folder.glob("*.dmg")) or list(folder.glob("Sonaform-osx-*.json")):
+        if list(folder.glob("*.dmg")) or list(folder.glob("*.pkg")) or list(folder.glob("Sonaform-osx-*.json")):
             raise ValueError("Keep older Mac builds in their original release")
         files = files[:2]
     hashes = {name: checksum(folder / name) for name in files}
@@ -129,7 +132,10 @@ def prepare(version, sha, previous_mac=None):
     if previous_mac:
         old = api(f"releases/tags/v{previous_mac}")
         assets = {a["name"] for a in old["assets"] if a["state"] == "uploaded" and a["size"] > 0}
-        if old["draft"] or old["prerelease"] or not set(installers(previous_mac)[2:]) <= assets:
+        required = ({f"Sonaform-{previous_mac}-macos-{arch}.dmg" for arch in ("arm64", "x86_64")}
+                    if tuple(map(int, previous_mac.split("."))) <= (1, 1, 1)
+                    else set(installers(previous_mac)[2:]))
+        if old["draft"] or old["prerelease"] or not required <= assets:
             raise ValueError("Prior Mac installers unavailable")
     matches = [r for r in api("releases?per_page=100") if r["tag_name"] == tag]
     if len(matches) > 1:
