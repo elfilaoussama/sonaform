@@ -4,6 +4,7 @@ const releasesURL = 'https://github.com/' + repository + '/releases'
 const files = {
   windows: v => 'Sonaform-' + v + '-windows-x64-setup.exe',
   ubuntu: v => 'sonaform_' + v + '_amd64.deb',
+  mac: v => 'Sonaform-' + v + '-macos.pkg',
   silicon: v => 'Sonaform-' + v + '-macos-arm64.dmg',
   intel: v => 'Sonaform-' + v + '-macos-x86_64.dmg'
 }
@@ -40,6 +41,27 @@ export function selectDownloads(releases) {
   return result
 }
 
+// Older releases have two images. Never infer Intel from the MacIntel
+// platform string, which is also sent by browsers on Apple silicon.
+export async function legacyMac(data) {
+  if (data?.platform !== 'macOS' || !data.getHighEntropyValues) return null
+  try {
+    const {architecture} = await data.getHighEntropyValues(['architecture'])
+    return architecture === 'arm' ? 'silicon' : architecture === 'x86' ? 'intel' : null
+  } catch { return null }
+}
+
+export function setMacDownload(root, platform) {
+  const card = root.querySelector('#mac-download')
+  if (!card || card.dataset.universal || !['intel', 'silicon'].includes(platform)) return
+  const image = root.querySelector('[data-platform="' + platform + '"]')
+  if (!image || newer(card.dataset.version, image.dataset.version)) return
+  card.href = image.href
+  card.dataset.version = image.dataset.version
+  card.querySelector('small').textContent = image.querySelector('small').textContent
+}
+
+let macPlatform = null
 export function updateLinks(root, releases) {
   const selected = selectDownloads(releases)
   let latest = null
@@ -52,6 +74,17 @@ export function updateLinks(root, releases) {
       Math.round(item.size / 1000000) + ' MB'
     if (newer(item.version, latest?.version)) latest = item
   }
+  const card = root.querySelector('#mac-download')
+  if (card && selected.mac && !newer(card.dataset.version, selected.mac.version)) {
+    const pkg = selected.mac
+    card.href = pkg.url
+    card.dataset.universal = 'true'
+    card.dataset.version = pkg.version
+    card.querySelector('small').textContent = 'v' + pkg.version + ' · ' +
+      Math.round(pkg.size / 1000000) + ' MB'
+    root.querySelector('#mac-options').hidden = true
+    if (newer(pkg.version, latest?.version)) latest = pkg
+  } else if (macPlatform) setMacDownload(root, macPlatform)
   if (latest) {
     const notes = root.querySelector('#release-notes')
     if (notes.dataset.version && newer(notes.dataset.version, latest.version)) return
@@ -84,6 +117,10 @@ async function refresh() {
 }
 
 if (typeof document !== 'undefined') {
+  legacyMac(navigator.userAgentData).then(platform => {
+    macPlatform = platform
+    setMacDownload(document, platform)
+  })
   refresh()
   setInterval(refresh, 15 * 60 * 1000)
   document.addEventListener('visibilitychange', () => {
