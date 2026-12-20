@@ -11,9 +11,10 @@ from PySide6.QtWidgets import (
 )
 
 from .art import Choice, Paper, icon
-from . import acceleration
+from . import acceleration, darija, nano
 from .models import MODELS, ROOT, present
-from .runtime import RESOURCES, detect, worker_command
+from .quality import MODES
+from .runtime import RESOURCES, worker_command
 from .updates import Updates, managed_install
 from .update_panel import UpdatePanel, show_history
 from .help_menu import help_button
@@ -32,7 +33,6 @@ class Window(QWidget):
     def __init__(self):
         super().__init__()
         self.setObjectName("root")
-        self.profile = detect()
         self.setWindowTitle("Sonaform")
         self.setWindowIcon(icon("logo"))
         self.setAcceptDrops(True)
@@ -147,15 +147,21 @@ class Window(QWidget):
         self.lang.addItem("Mixed languages (beta)", "mixed")
         for code, name in LANGUAGES.items():
             self.lang.addItem(name, code)
+            if code == "ar":
+                self.lang.addItem("Moroccan Darija (beta)", "ary")
         self.lang.setMaxVisibleItems(12)
         self.model = Choice("layers")
-        for name, desc in {"tiny": "Fast draft", "base": "Everyday", "small": "Detailed",
-                           "turbo": "Large v3 Turbo", "large-v3": "Full model"}.items():
-            self.model.addItem(f"{name.title()}   ·   {desc}", name)
-        self.model.setCurrentIndex(self.model.findData(self.profile.model))
+        for mode in ("fast", "balanced"):
+            title = MODES[mode]
+            self.model.addItem(title, mode)
+        self.model.insertSeparator(self.model.count())
+        for name in MODELS:
+            self.model.addItem(f"{name.title()}   ·   Manual", name)
+        self.model.setCurrentIndex(self.model.findData("balanced"))
         self.model.currentIndexChanged.connect(self.model_hint)
+        self.lang.currentIndexChanged.connect(self.language_changed)
         for i, (field, choice) in enumerate([("Spoken language", self.lang),
-                                             ("Transcription model", self.model)]):
+                                             ("Transcription mode", self.model)]):
             if i:
                 col.addSpacing(14)
             col.addWidget(label(field, "strong"))
@@ -288,13 +294,54 @@ class Window(QWidget):
         dialog.findChild(QLineEdit).setMaxLength(300)
         if dialog.exec():
             self.terms = dialog.textValue().strip()
+            self.model_hint()
             self.vocabulary.setText("Vocabulary ✓" if self.terms else "Vocabulary")
+
+    def language_changed(self):
+        # Only Darija has a distinct, tested higher-accuracy desktop option.
+        available = self.lang.currentData() == "ary" and not self.managed and darija.runtime()
+        index = self.model.findData("best")
+        if available and index < 0:
+            self.model.insertItem(2, MODES["best"], "best")
+        elif not available and index >= 0:
+            if self.model.currentData() == "best":
+                self.model.setCurrentIndex(self.model.findData("balanced"))
+            self.model.removeItem(index)
+        self.model_hint()
 
     def model_hint(self):
         name = self.model.currentData()
-        note = "Recommended  ·  " if name == self.profile.model else ""
-        if name in ("large-v3", "turbo"):
-            note = "Heavy  ·  "
+        specialized = (self.lang.currentData() == "ary" and name in darija.PACKS
+                       and darija.runtime() and not self.managed)
+        self.vocabulary.setEnabled(not specialized and not self.job)
+        self.vocabulary.setToolTip("Choose Fast for vocabulary hints with Arabic recognition."
+                                   if specialized else "Hint at names or technical terms for this recording")
+        if name in MODES:
+            note = {"fast": "Quick draft with less processing",
+                    "balanced": "Adapts to your language and device",
+                    "best": "More detail, longer processing"}[name]
+            if name != "fast" and self.lang.currentData() in nano.LANGUAGES and not self.terms:
+                note = "Nano · Ready offline" if nano.ready() else "Optional Nano · 723 MB for 3 languages"
+                self.hint.setText(note)
+                self.hint.setToolTip("Balanced uses Nano for English, Arabic and French. "
+                                     "Choose Fast for shorter subtitles. Vocabulary hints use Whisper.")
+                return
+            if self.lang.currentData() == "ary":
+                note = "Uses Arabic recognition for Darija"
+                if specialized:
+                    pack = darija.PACKS[name]
+                    note = ("Darija · Ready offline" if darija.ready(pack) else
+                            "Darija · Larger download, slower" if name == "best" else
+                            "Optional Darija model · Arabic backup")
+                    self.hint.setToolTip("Uses speech-window timing for Darija. Choose Fast "
+                                         "for Arabic recognition with vocabulary hints and shorter subtitles.")
+                    self.hint.setText(note)
+                    return
+            self.hint.setToolTip("")
+            self.hint.setText(note)
+            return
+        self.hint.setToolTip("")
+        note = "Heavy  ·  " if name in ("large-v3", "turbo") else ""
         self.hint.setText(note + ("Ready offline" if present(name) else
                                   f"Download on use  ·  {MODELS[name][-1]} MB"))
 
@@ -345,6 +392,7 @@ class Window(QWidget):
         self.path = path
         self.terms = ""
         self.vocabulary.setText("Vocabulary")
+        self.model_hint()
         self.show_results = False
         self.reflow()
         self.drop.display(path, size)
@@ -369,6 +417,7 @@ class Window(QWidget):
     def run_or_cancel(self):
         if self.job:
             self.cancelled = True
+            darija.stop_children(self.pid)
             self.job.kill()
         else:
             self.start()
@@ -377,14 +426,16 @@ class Window(QWidget):
         if self.job or not self.path:
             return
         model = self.model.currentData()
-        if model in {"turbo", "large-v3"} and not present(model):
+        self.download_confirmed = False
+        if model in MODELS and not present(model):
             answer = QMessageBox.question(
                 self, "Download model?",
-                f"{model.title()} needs a {MODELS[model][-1]} MB download from Hugging Face. "
-                "It needs several GB of free memory and may take longer. Continue?",
+                f"{model.title()} needs a {MODELS[model][-1]} MB download. "
+                "Your recordings stay on this computer. Continue?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer != QMessageBox.Yes:
                 return
+            self.download_confirmed = True
         if not self.discard():
             return
         self.reset()
@@ -402,6 +453,8 @@ class Window(QWidget):
             w.setEnabled(False)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.cancelled = self.complete = False
+        self.darija_backup = False
+        self.nano_backup = False
         self.failure = ""
         self.launch_worker()
 
@@ -418,10 +471,40 @@ class Window(QWidget):
         self.job.start(python, [
             *args, str(self.path.absolute()), self.model.currentData(),
             self.lang.currentData(), str(int(self.vad.isChecked())), "--terms-stdin", "--interactive",
+            "--level",
+            *(["--no-external-engine"] if self.managed else []),
+            *(["--download-confirmed"] if self.download_confirmed else []),
             *(["--cpu-only"] if cpu_only else []),
         ])
         # Avoid exposing names and jargon in process arguments or on disk.
         self.job.write((json.dumps(self.terms) + "\n").encode("ascii"))
+
+    def model_download(self, name, fallback, size=None):
+        job = self.job
+        if self.cancelled:
+            return
+        alternative = ("Choose No to continue with a smaller model already on this computer."
+                       if fallback else "Choose No to stop without downloading.")
+        if name == "nano":
+            title = "Add English, Arabic and French?"
+            message = (f"Download {size:,} MB for Cohere Nano? One download covers all three languages "
+                       "and works offline. Recordings stay on this computer.\n\n"
+                       "Nano times longer sections of speech. Choose No to use an installed model.")
+        elif name.startswith("fihria-"):
+            title = "Add Moroccan Darija?"
+            message = (f"Download up to {size:,} MB for fihrIA {name[7:]}B and its local speech engine? "
+                       "Recordings stay on your computer.\n\n"
+                       "Darija uses longer subtitle sections and skips vocabulary hints. "
+                       "Choose No to use an installed model, including Arabic recognition.")
+        else:
+            title = "Download for better accuracy?"
+            message = (f"Download {MODELS[name][-1]:,} MB once for better speech recognition? "
+                       f"Your recording stays on this computer.\n\n{alternative}")
+        answer = QMessageBox.question(
+            self, title, message,
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        if self.job is job and not self.cancelled:
+            job.write(b"yes\n" if answer == QMessageBox.Yes else b"no\n")
 
     def optional_download(self, size):
         settings = QSettings("Sonaform", "Performance")
@@ -454,6 +537,13 @@ class Window(QWidget):
                 event = json.loads(line)
             except ValueError:
                 continue
+            if "model_download" in event:
+                self.model_download(event["model_download"], event["fallback"], event.get("size"))
+                continue
+            if "darija_fallback" in event:
+                self.darija_backup = True
+            if "nano_fallback" in event:
+                self.nano_backup = True
             if "optional_download" in event:
                 self.optional_download(event["optional_download"])
                 continue
@@ -503,7 +593,7 @@ class Window(QWidget):
         self.action.setToolTip("Transcribe (Ctrl+Enter)")
         self.action.setIcon(icon("wave", "white"))
         self.model_hint()
-        for w in [self.drop, self.lang, self.model, self.vad, self.vocabulary]:
+        for w in [self.drop, self.lang, self.model, self.vad]:
             w.setEnabled(True)
         self.table.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
         self.outputs_enabled(bool(self.cues))
@@ -519,10 +609,14 @@ class Window(QWidget):
             if self.cues:
                 QMessageBox.warning(self, "Incomplete transcript", reason)
         else:
-            self.state.setText("Complete  ·  Double-click text to edit")
+            self.state.setText("Complete  ·  Arabic fallback used" if self.darija_backup else
+                               "Complete  ·  Local backup used" if self.nano_backup else
+                               "Complete  ·  Double-click text to edit")
 
     def cleanup_partials(self):
-        for folder in (ROOT / self.model.currentData(), acceleration.folder()):
+        darija.clean_job(self.pid)
+        for folder in [*(ROOT / name for name in MODELS), acceleration.folder(),
+                       nano.ROOT, darija.ENGINE, *(pack.folder for pack in darija.PACKS.values())]:
             for path in folder.glob(f".{self.pid}-*.part"):
                 try:
                     path.unlink()
@@ -611,6 +705,7 @@ class Window(QWidget):
                 return
             self.cancelled = True
             process = self.job
+            darija.stop_children(self.pid)
             process.kill()
             process.waitForFinished(3000)
         elif not self.discard():

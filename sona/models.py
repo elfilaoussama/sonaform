@@ -62,7 +62,7 @@ def verified(path, expected):
         return hashlib.file_digest(stream, "sha256").hexdigest() == expected
 
 
-def fetch(url, path, digest, progress):
+def fetch(url, path, digest, progress, *, timeout=30):
     with NamedTemporaryFile(dir=path.parent, prefix=f".{os.getpid()}-", suffix=".part",
                             delete=False) as stream:
         tmp = Path(stream.name)
@@ -70,7 +70,7 @@ def fetch(url, path, digest, progress):
         # Verify with the OS trust store, without inheriting TLS key logging.
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.load_default_certs()
-        with urlopen(url, timeout=30, context=context) as response, tmp.open("wb") as out:
+        with urlopen(url, timeout=timeout, context=context) as response, tmp.open("wb") as out:
             while chunk := response.read(512 * 1024):
                 out.write(chunk)
                 progress(out.tell())
@@ -81,7 +81,7 @@ def fetch(url, path, digest, progress):
         tmp.unlink(missing_ok=True)
 
 
-def prepare(name, report):
+def prepare(name, report, *, allow_download=True):
     revision, _, _, size = MODELS[name]
     files = manifest(name)
     repo = ("mobiuslabsgmbh/faster-whisper-large-v3-turbo" if name == "turbo"
@@ -89,11 +89,14 @@ def prepare(name, report):
     if BUNDLED != ROOT and all(verified(BUNDLED / name / f, h) for f, h in files.items()):
         return BUNDLED / name
     directory = ROOT / name
-    directory.mkdir(parents=True, exist_ok=True)
+    if allow_download:
+        directory.mkdir(parents=True, exist_ok=True)
     done = 0
     for filename, digest in files.items():
         path = directory / filename
         if not verified(path, digest):
+            if not allow_download:
+                raise FileNotFoundError(f"{name.title()} is missing or damaged.")
             url = f"https://huggingface.co/{repo}/resolve/{revision}/{filename}"
 
             def progress(count):

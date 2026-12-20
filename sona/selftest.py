@@ -9,13 +9,16 @@ from .__main__ import Window
 
 
 def main():
-    if len(sys.argv) != 4 or sys.argv[3] not in {"tiny", "base"}:
+    if len(sys.argv) != 4 or sys.argv[3] not in {"tiny", "base", "balanced"}:
         return 2
     path = Path(sys.argv[2]).absolute()
     if not path.is_file():
         return 2
     app = QApplication([])
     window = Window()
+    # A packaged smoke test must never wait for interactive downloads.
+    window.model_download = lambda *_: window.job.write(b"no\n")
+    window.optional_download = lambda *_: window.job.write(b"no\n")
     window.setAttribute(Qt.WA_DontShowOnScreen)
     window.show()
     window.model.setCurrentIndex(window.model.findData(sys.argv[3]))

@@ -3,10 +3,10 @@ import sys
 
 from PySide6.QtCore import Qt, QPoint, QSize
 from PySide6.QtGui import QKeySequence
-from PySide6.QtWidgets import QDialog, QMenu, QPushButton
+from PySide6.QtWidgets import QComboBox, QDialog, QMenu, QPlainTextEdit, QPushButton
 
 from .art import icon
-from .runtime import VERSION
+from .runtime import FROZEN, RESOURCES, VERSION
 from .widgets import box, divider, label, panel, symbol
 
 
@@ -55,7 +55,7 @@ class HelpMenu(QMenu):
         if not self.window.managed and self.window.updates.phase != "paused":
             self.window.updates.check(True)
 
-    def page(self, title, entries):
+    def page(self, title, entries, *, licenses=False):
         dialog = QDialog(self.window)
         dialog.setWindowTitle(title)
         dialog.setObjectName("root")
@@ -85,7 +85,15 @@ class HelpMenu(QMenu):
         close.clicked.connect(dialog.accept)
         close.setCursor(Qt.PointingHandCursor)
         close.setDefault(True)
-        layout.addWidget(close, 0, Qt.AlignRight)
+        actions = box(horizontal=True)
+        if licenses:
+            show = QPushButton("Third-party licenses")
+            show.setCursor(Qt.PointingHandCursor)
+            show.clicked.connect(lambda: self.licenses(dialog))
+            actions.addWidget(show)
+        actions.addStretch()
+        actions.addWidget(close)
+        layout.addLayout(actions)
         dialog.resize(450, layout.sizeHint().height())
         dialog.exec()
         dialog.deleteLater()
@@ -94,8 +102,8 @@ class HelpMenu(QMenu):
         self.page("Getting started", [
             ("Open a recording", "Drop in an audio or video file, or choose Browse files. "
              "For videos, Sonaform uses the first audio track.", "folder"),
-            ("Transcribe", "Start with the recommended model and choose Transcribe. "
-             "If the recording switches languages, try Mixed languages.", "wave"),
+            ("Transcribe", "Balanced adapts to your language and device. Try Fast for a draft "
+             "without a download. For Moroccan speech, select Moroccan Darija (beta).", "wave"),
             ("Review the text", "Double-click a line to edit it. Check names and numbers. "
              "You can add tricky names to Vocabulary before transcribing.", "file"),
             ("Save your work", "Choose Export to save the full transcript or subtitles. "
@@ -119,7 +127,39 @@ class HelpMenu(QMenu):
             ("Sonaform", f"Version {VERSION}", "logo"),
             ("Your recordings stay private", "Sonaform turns audio and video into editable text "
              "and subtitles on this computer.", "wave"),
-        ])
+        ], licenses=True)
+
+    def licenses(self, parent):
+        folder = RESOURCES / ("notices" if FROZEN else "packaging/licenses")
+        dialog = QDialog(parent)
+        dialog.setWindowTitle("Third-party licenses")
+        layout = box(dialog, 18, 12)
+        picker = QComboBox()
+        picker.setAccessibleName("Component")
+        body = QPlainTextEdit()
+        body.setReadOnly(True)
+        body.setAccessibleName("License text")
+        for path in sorted(folder.rglob("*")):
+            if path.is_file():
+                picker.addItem(path.relative_to(folder).as_posix(), str(path))
+
+        def display():
+            from pathlib import Path
+            try:
+                body.setPlainText(Path(picker.currentData()).read_text("utf8", errors="replace"))
+            except (OSError, TypeError):
+                body.setPlainText("License text unavailable.")
+
+        picker.currentIndexChanged.connect(display)
+        display()
+        layout.addWidget(picker)
+        layout.addWidget(body)
+        done = QPushButton("Done")
+        done.clicked.connect(dialog.accept)
+        layout.addWidget(done, 0, Qt.AlignRight)
+        dialog.resize(620, 420)
+        dialog.exec()
+        dialog.deleteLater()
 
 
 def help_button(window):

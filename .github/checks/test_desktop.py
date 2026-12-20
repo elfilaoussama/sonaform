@@ -103,7 +103,38 @@ class DesktopTests(unittest.TestCase):
         finally:
             self.w.job = None
 
+    def test_darija_mode_is_contextual(self):
+        choose = lambda code: self.w.lang.setCurrentIndex(self.w.lang.findData(code))
+        self.w.managed = None
+        with patch("sona.__main__.darija.runtime", return_value=("test.zip", 1, "digest")):
+            for code in ("en", "ar", "fr", "mixed", "es", ""):
+                choose("ary")
+                self.assertEqual(self.w.model.findData("best"), 2)
+                self.w.model.setCurrentIndex(2)
+                choose(code)
+                self.assertEqual(self.w.model.findData("best"), -1)
+                self.assertEqual(self.w.model.currentData(), "balanced")
+            self.w.model.setCurrentIndex(self.w.model.findData("small"))
+            choose("ary")
+            choose("en")
+            self.assertEqual(self.w.model.currentData(), "small")
+        with patch("sona.__main__.darija.runtime", return_value=None):
+            choose("ary")
+            self.assertEqual(self.w.model.findData("best"), -1)
+
     def test_controls(self):
+        self.assertEqual(self.w.model.currentData(), "balanced")
+        self.assertEqual(self.w.model.findData("best"), -1)
+        for key in ("fast", "balanced", "tiny", "base", "small", "turbo", "large-v3"):
+            self.assertGreaterEqual(self.w.model.findData(key), 0)
+        self.w.lang.setCurrentIndex(self.w.lang.findData("ary"))
+        self.assertIn("Darija", self.w.hint.text())
+        with patch("sona.__main__.darija.runtime", return_value=("test.zip", 1, "digest")):
+            self.w.managed = None
+            self.w.model_hint()
+            self.assertFalse(self.w.vocabulary.isEnabled())
+            self.w.model.setCurrentIndex(self.w.model.findData("fast"))
+            self.assertTrue(self.w.vocabulary.isEnabled())
         self.assertFalse(self.w.action.isEnabled())
         path = self.folder / "clip.mp3"
         path.write_bytes(b"test")
@@ -115,6 +146,34 @@ class DesktopTests(unittest.TestCase):
         self.w.resize(860, 590)
         self.app.processEvents()
         self.assertLess(self.w.drop.geometry().bottom(), self.w.lang.y() - 20)
+
+    @unittest.skipUnless(present("tiny") and present("base"), "Prepare both bundled models first")
+    def test_default_transcription(self):
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+            self.transcribe(SAMPLE)
+        self.assertTrue(self.w.complete, self.w.failure)
+        self.assertEqual(self.w.language, "English")
+        self.assertIn("monday", " ".join(c.text.lower() for c in self.w.cues))
+
+    def test_model_consent(self):
+        job = Mock()
+        self.w.job = job
+        self.w.cancelled = False
+        try:
+            with patch.object(QMessageBox, "question", return_value=QMessageBox.No) as ask:
+                self.w.model_download("small", True)
+                self.assertIn("486", ask.call_args.args[2])
+                job.write.assert_called_once_with(b"no\n")
+                ask.return_value = QMessageBox.Yes
+                self.w.model_download("turbo", True)
+                job.write.assert_called_with(b"yes\n")
+                self.w.model_download("fihria-1.7", True, 1670)
+                self.assertIn("fihrIA 1.7B", ask.call_args.args[2])
+                self.assertIn("1,670 MB", ask.call_args.args[2])
+                self.assertIn("Arabic recognition", ask.call_args.args[2])
+                job.write.assert_called_with(b"yes\n")
+        finally:
+            self.w.job = None
 
     def test_video_without_audio(self):
         path = self.folder / "silent.mp4"

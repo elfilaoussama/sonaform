@@ -44,6 +44,20 @@ class HelpTests(unittest.TestCase):
         QTest.keyClick(self.menu, Qt.Key_Escape)
         self.assertFalse(self.menu.isVisible())
 
+    def test_darija_notices(self):
+        from PySide6.QtWidgets import QComboBox, QDialog, QPlainTextEdit
+        with patch.object(QDialog, "exec", return_value=0):
+            self.menu.licenses(self.w)
+        dialog = self.w.findChildren(QDialog)[-1]
+        picker = dialog.findChild(QComboBox)
+        body = dialog.findChild(QPlainTextEdit)
+        for filename, phrase in [("Darija.txt", "fihrIA lab"),
+                                 ("fihrIA-Apache-2.0.txt", "Apache License"),
+                                 ("llama.cpp-MIT.txt", "ggml authors")]:
+            self.assertGreaterEqual(picker.findText(filename), 0)
+            picker.setCurrentText(filename)
+            self.assertIn(phrase, body.toPlainText())
+
     def test_help_shortcuts(self):
         with patch.object(self.menu, "page") as page:
             QTest.keyClick(self.w, Qt.Key_F1)

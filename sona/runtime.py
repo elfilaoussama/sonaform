@@ -8,7 +8,7 @@ import psutil
 
 FROZEN = getattr(sys, "frozen", False)
 RESOURCES = Path(__file__).resolve().parent.parent
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 
 def data_home():
@@ -31,12 +31,14 @@ class Profile:
     model: str
     threads: int
     seconds: int
+    available_gib: float = 1.0
 
 
 def choose(physical, logical, available_gib):
     threads = max(1, min(6, physical, logical - 1))
     constrained = threads <= 2 or available_gib < 2.5
-    return Profile("tiny" if constrained else "base", threads, 45 if constrained else 90)
+    return Profile("tiny" if constrained else "base", threads, 45 if constrained else 90,
+                   available_gib)
 
 
 def detect():

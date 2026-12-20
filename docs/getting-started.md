@@ -38,6 +38,18 @@ Open **Sonaform** from the applications menu. For updates through Ubuntu’s pac
 
 For a longer recording, you can cancel and still save the sections that have appeared. [See tips for names, languages, and noisy recordings](help.md).
 
+## Choose a pace
+
+Start with **Balanced**. Sonaform listens for the spoken language and chooses a model that fits your computer. Use **Fast** for a quick draft. If Sonaform offers a download, you can decline and continue with a model already installed.
+
+If you know the language, choosing it can help with short clips and accents. For English, Arabic and French, **Balanced** offers one optional 723 MB download. Choose **Fast** for shorter subtitle sections or to skip the download.
+
+For Moroccan conversations, select **Moroccan Darija (beta)**. **Balanced** can download the smaller Darija model. **Best accuracy** can download the larger model when memory permits. Check names and passages that switch between languages carefully.
+
+**Fast** uses the included Arabic recognition. It also works as a backup when a download is declined or your computer is busy. Use it when you need vocabulary hints or short subtitles. The Darija models time larger sections of speech, up to 25 seconds each.
+
+Sonaform automatically lifts quiet passages in English and French when needed. Your original file stays unchanged.
+
 ## Find and check a quote
 
 Type a word into **Find in transcript**. The time beside each match tells you where to listen in the original recording. Hover over it for the exact start and end times. Double-click a line to edit it, then click outside the line to finish. Editing words keeps the timing intact.

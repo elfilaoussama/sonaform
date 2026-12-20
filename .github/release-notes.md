@@ -1,9 +1,11 @@
-## What’s new in 1.2.0
+## What’s new in 1.3.0
 
-This update is available for Windows and Ubuntu. Mac downloads remain at 1.1.1.
+**Choose how you transcribe.** Start with Balanced for everyday recordings or use Fast for a quick draft with the models already on your computer.
 
-**Update on your own schedule.** Open **Updates** to check for a new version, see what changed or choose when to download. Keep working while the download runs. You can pause and resume it later.
+**One download covers three languages.** Add English, Arabic and French recognition with a single optional 723 MB download. After setup, it works offline. Sonaform also lifts quiet passages in English and French without changing your recording.
 
-On Windows, choose **Restart and update** when you’re finished, or let Sonaform install when you quit. Export your edits first. On Ubuntu, confirm installation in your software manager.
+**Moroccan Darija is available in beta.** Select it under Spoken language. On supported computers, Best accuracy offers a larger download for recordings worth a longer wait. Review names, numbers and passages that switch languages.
 
-Coming from 1.1.1 or earlier? Export your transcript, close Sonaform and install this release once to get the new controls. On Windows, open the new shortcut and confirm that **Updates** shows 1.2.0. Your previous installation may still appear in Installed apps.
+For short subtitle cues, choose Fast. For a closer look at accuracy, speed and memory use, see the [benchmark results](https://github.com/elfilaoussama/sonaform/tree/main/benchmarks).
+
+Updating from 1.2.0 on Windows or Ubuntu? Export your edits, then open **Updates**. Mac downloads remain at 1.1.1.

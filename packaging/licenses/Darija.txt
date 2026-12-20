@@ -1,0 +1,18 @@
+Optional Moroccan Darija recognition
+
+Sonaform uses unmodified fihrIA-ASR models by fihrIA lab, based on
+Qwen3-ASR. Both the Q4_K_M model files and matching BF16 audio
+projectors are provided under the Apache License, Version 2.0.
+See fihrIA-Apache-2.0.txt for the full license.
+
+https://huggingface.co/fihriaLab/fihrIA-ASR-0.6B-GGUF
+https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B-GGUF
+https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+https://huggingface.co/Qwen/Qwen3-ASR-1.7B
+
+The local engine is llama.cpp by the ggml authors, build b13538.
+See llama.cpp-MIT.txt and, on Windows, LLVM-OpenMP.txt.
+https://github.com/ggml-org/llama.cpp/releases/tag/b13538
+
+These components retain their own licenses. Their authors do not
+sponsor or endorse Sonaform by virtue of these licenses.

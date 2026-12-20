@@ -20,7 +20,7 @@ run(python, "packaging/notices.py")
 run(python, "-m", "PyInstaller", "--noconfirm", "packaging/Sonaform.spec")
 bin_path = {"darwin": "dist/Sonaform.app/Contents/MacOS/Sonaform",
             "win32": "dist/Sonaform/Sonaform.exe"}.get(sys.platform, "dist/Sonaform/Sonaform")
-for name in ("tiny", "base"):
+for name in ("tiny", "base", "balanced"):
     run(str(Path(bin_path).absolute()), "--self-test", "docs/assets/speech.wav", name)
 if sys.argv[1:2] == ["--store"]:
     run(python, "packaging/store.py", sys.argv[2])

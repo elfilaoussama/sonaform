@@ -13,11 +13,12 @@
   <a href="https://elfilaoussama.github.io/sonaform/#downloads"><strong>Download Sonaform</strong></a> &nbsp;·&nbsp;
   <a href="docs/getting-started.md">Installation guide</a> &nbsp;·&nbsp;
   <a href="docs/getting-started.md#your-first-transcript">Your first transcript</a> &nbsp;·&nbsp;
-  <a href="docs/help.md">Get help</a>
+  <a href="docs/help.md">Get help</a> &nbsp;·&nbsp;
+  <a href="benchmarks/README.md">Benchmarks</a>
 </p>
 
 <p align="center">
-  <em>Windows 1.2.0 · Ubuntu 1.2.0 · macOS 1.1.1 (experimental)</em>
+  <em>Windows · Ubuntu · macOS (experimental)</em>
 </p>
 
 ![Sonaform showing a sample bakery interview with the line “We ran out of chairs before we ran out of bread” highlighted at 00:13.](docs/assets/preview.png)
