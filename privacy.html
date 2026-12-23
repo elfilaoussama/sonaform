@@ -13,9 +13,10 @@ header,footer{padding:22px 0;border-bottom:1px solid #dedbd5}
 header a{display:inline-flex;align-items:center;gap:10px;font-size:23px;font-weight:750;letter-spacing:-1px;color:inherit;text-decoration:none}
 h1{font-size:clamp(36px,7vw,56px);letter-spacing:-.05em;line-height:1.1;margin:48px 0 10px}
 h2{font-size:23px;line-height:1.3;margin:34px 0 8px;letter-spacing:-.02em}
-p{margin:0 0 14px;color:#474854}a{color:#a5310f;text-underline-offset:3px}
+p{margin:0 0 14px;color:#474854}a{color:#a5310f;text-decoration:none}main a,footer a{font-weight:650}a:hover{color:#752508;background:#ffe6d5}header a:hover{background:transparent;color:#b23813}a:focus-visible{outline:3px solid #bd471b;outline-offset:4px}
 .lead{border-left:4px solid #ed5427;padding-left:18px;font-size:20px;margin:28px 0;color:inherit}
 footer{border-top:1px solid #dedbd5;border-bottom:0;margin-top:40px}
+@media(prefers-reduced-motion:no-preference){a:not(.package),summary{transition:color .16s,background-color .16s,border-color .16s}}
 </style>
 </head>
 <body>
