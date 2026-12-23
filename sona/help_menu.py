@@ -106,8 +106,8 @@ class HelpMenu(QMenu):
              "without a download. For Moroccan speech, select Moroccan Darija (beta).", "wave"),
             ("Review the text", "Double-click a line to edit it. Check names and numbers. "
              "You can add tricky names to Vocabulary before transcribing.", "file"),
-            ("Save your work", "Choose Export to save the full transcript or subtitles. "
-             "Export your edits before you close Sonaform.", "save"),
+            ("Save your work", "Filtering only changes which lines you see. Copy and Export "
+             "include every line. Export your edits before closing Sonaform.", "save"),
         ])
 
     def shortcuts(self):

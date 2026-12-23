@@ -165,8 +165,7 @@ class DropArea(QFrame):
         self.setCursor(Qt.PointingHandCursor)
         layout = box(self, (10, 6, 10, 12), 5)
         layout.addStretch()
-        self.wave = Wave()
-        layout.addWidget(self.wave)
+        self.wave = Wave(self)
         self.head = label("", "dropTitle", True)
         self.head.setMinimumWidth(1)
         self.head.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
@@ -188,10 +187,22 @@ class DropArea(QFrame):
         layout.addStretch()
         self.display(None)
 
-    def compact(self, enabled):
-        self.setMinimumHeight(150 if enabled else 191)
+    def compact(self, enabled, short=False):
+        self.wave.backdrop = bool(self.path) or short
+        space = 0 if self.wave.backdrop else (38 if enabled else 67)
+        self.layout().setContentsMargins(10, 6 + space, 10, 12)
+        self.setFixedHeight((150 if enabled else 191) if space else
+                            (106 if short else 116 if enabled else 138))
         self.layout().setSpacing(2 if enabled else 5)
-        self.wave.setFixedHeight(36 if enabled else 62)
+        self.position_wave()
+        self.wave.update()
+
+    def position_wave(self):
+        if self.wave.backdrop:
+            self.wave.setGeometry(2, 0, self.width() - 4, self.height())
+        else:
+            height = 36 if self.height() < 191 else 62
+            self.wave.setGeometry(10, 10, self.width() - 20, height)
 
     def display(self, path, size=0):
         self.path = path
@@ -208,6 +219,7 @@ class DropArea(QFrame):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self.position_wave()
         self.fit()
 
     def mouseReleaseEvent(self, event):
@@ -234,6 +246,8 @@ class TextDelegate(QStyledItemDelegate):
 class TranscriptTable(QTableWidget):
     def __init__(self):
         super().__init__(0, 2)
+        self.setAccessibleName("Transcript")
+        self.setHorizontalHeaderLabels(["Start time", "Text"])
         self.verticalHeader().hide()
         self.horizontalHeader().hide()
         self.setColumnWidth(0, 84)
@@ -247,6 +261,14 @@ class TranscriptTable(QTableWidget):
         self.reflow = QTimer(self, singleShot=True, interval=90)
         self.reflow.timeout.connect(self.resizeRowsToContents)
         self.horizontalHeader().sectionResized.connect(lambda *_: self.reflow.start())
+
+    def commit_edit(self):
+        if self.state() == QAbstractItemView.EditingState:
+            editor = self.indexWidget(self.currentIndex())
+            if isinstance(editor, QPlainTextEdit):
+                delegate = self.itemDelegateForColumn(1)
+                delegate.commitData.emit(editor)
+                delegate.closeEditor.emit(editor)
 
     def append(self, cue):
         row = self.rowCount()

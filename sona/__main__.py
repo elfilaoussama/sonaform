@@ -57,12 +57,18 @@ class Window(QWidget):
         layout.addWidget(self.top)
         body = box(margin=(26, 24, 26, 26), spacing=20, horizontal=True)
         self.body = body
-        self.left = QScrollArea()
-        self.left.setObjectName("sourceScroll")
-        self.left.setWidgetResizable(True)
-        self.left.setFrameShape(QFrame.NoFrame)
-        self.left.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.left.setWidget(self.settings())
+        self.left = panel("card")
+        source = box(self.left)
+        self.scroll = QScrollArea()
+        self.scroll.setObjectName("sourceScroll")
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setWidget(self.settings())
+        source.addWidget(self.scroll, 1)
+        self.action_row = box()
+        self.action_row.addWidget(self.action)
+        source.addLayout(self.action_row)
         self.left.setMinimumWidth(338)
         self.right = self.output()
         body.addWidget(self.left, 2)
@@ -80,14 +86,14 @@ class Window(QWidget):
         compact = self.height() < 710
         self.top.setFixedHeight(54 if compact else 72)
         outer = (20, 10, 20, 12) if compact else (26, 24, 26, 26)
-        inner = (19, 10, 19, 14) if compact else (23, 20, 23, 23)
+        side = 19 if compact else 23
         self.body.setContentsMargins(*outer)
-        self.form.setContentsMargins(*inner)
-        self.drop.compact(compact)
+        self.form.setContentsMargins(side, 10 if compact else 20, side, 4)
+        self.action_row.setContentsMargins(side, 8, side, 14 if compact else 23)
         short = self.height() < 590
-        self.drop.wave.setVisible(not short)
-        self.drop.setMinimumHeight(111 if short else (150 if compact else 191))
-        self.left.widget().setMinimumHeight(473 if short else 512)
+        self.drop.compact(compact, short)
+        self.paper.setVisible(not short)
+        self.recording_title.setVisible(not short)
         self.reflow()
 
     def switch_panel(self):
@@ -96,17 +102,24 @@ class Window(QWidget):
 
     def reflow(self):
         narrow = self.width() < 835
+        inset = 8 if self.width() < 475 else 22
+        self.top.layout().setContentsMargins(inset, 0, inset, 0)
+        self.top.layout().setSpacing(5 if self.width() < 475 else 10)
         self.privacy.setVisible(not narrow)
         self.help_button.setText("" if self.width() < 590 else "Help")
         self.update_badge()
-        self.toggle.setVisible(narrow)
+        self.toggle.setVisible(narrow and (self.show_results or bool(self.cues) or bool(self.job)))
         action = "Recording" if self.show_results else "Transcript"
-        self.toggle.setText(action if self.width() >= 475 else "")
+        self.toggle.setText(action)
+        self.toggle.setIcon(icon("folder" if self.show_results else "file"))
         self.toggle.setToolTip(action)
         self.toggle.setAccessibleName(action)
         self.left.setMaximumWidth(16777215 if narrow else 452)
         self.left.setVisible(not narrow or not self.show_results)
         self.right.setVisible(not narrow or self.show_results)
+        self.cancel_btn.setVisible(narrow and bool(self.job))
+        for control in (self.copy_btn, self.export_btn):
+            control.setVisible(bool(self.cues) and not self.job)
 
     def header(self):
         top = panel("top")
@@ -115,8 +128,7 @@ class Window(QWidget):
         row.addWidget(symbol("logo", 37))
         row.addWidget(label("Sonaform", "brand"))
         row.addStretch()
-        self.privacy = label("●   On-device processing", "privacy")
-        self.privacy.setFixedHeight(32)
+        self.privacy = label("Recordings stay on this device", "note")
         self.privacy.setToolTip("Your recordings stay on this computer.")
         self.toggle = button("Transcript", "file", self.switch_panel, "flat")
         row.addWidget(self.privacy)
@@ -129,18 +141,17 @@ class Window(QWidget):
         return top
 
     def settings(self):
-        card = panel("card")
-        card.setMinimumSize(326, 512)
+        card = QWidget()
         col = box(card, (23, 20, 23, 23))
         self.form = col
-        title = label("New transcription", "title")
-        title.setFixedHeight(36)
-        col.addWidget(title)
-        col.addSpacing(15)
+        self.recording_title = label("Recording", "title")
+        self.recording_title.setFixedHeight(51)
+        self.recording_title.setContentsMargins(0, 0, 0, 15)
+        col.addWidget(self.recording_title)
         self.drop = DropArea()
         self.drop.browse.connect(self.browse)
         self.drop.remove.connect(lambda: self.select(None))
-        col.addWidget(self.drop, 3)
+        col.addWidget(self.drop)
         col.addSpacing(18)
         self.lang = Choice("globe")
         self.lang.addItem("Auto-detect", "")
@@ -169,6 +180,7 @@ class Window(QWidget):
             col.addSpacing(6)
             col.addWidget(choice)
         self.hint = label("", "note")
+        self.hint.setWordWrap(True)
         col.addSpacing(6)
         col.addWidget(self.hint)
         col.addSpacing(13)
@@ -182,16 +194,15 @@ class Window(QWidget):
         self.terms = ""
         self.vocabulary = button("Vocabulary", "file", self.set_terms, "flat")
         self.vocabulary.setToolTip("Hint at names or technical terms for this recording")
-        self.vocabulary.setFixedHeight(24)
+        self.vocabulary.setFixedHeight(32)
         options.addWidget(self.vocabulary)
         col.addLayout(options)
-        col.addSpacing(17)
+        col.addStretch()
         self.action = button("Transcribe", "wave", self.run_or_cancel, "primary", "white")
         self.action.setFixedHeight(46)
         self.action.setIconSize(QSize(20, 20))
         self.action.setToolTip("Choose a file to begin")
         self.action.setEnabled(False)
-        col.addWidget(self.action)
         return card
 
     def output(self):
@@ -202,6 +213,13 @@ class Window(QWidget):
         bar.addStretch()
         self.copy_btn = button("Copy", "copy", self.copy)
         self.export_btn = button("Export", "save", self.export_menu)
+        self.cancel_btn = button("Cancel", "x", self.cancel_job)
+        self.cancel_btn.hide()
+        bar.addWidget(self.cancel_btn)
+        self.copy_btn.setToolTip("Copy the full transcript as plain text")
+        self.export_btn.setToolTip("Save the full transcript or subtitles")
+        self.copy_timer = QTimer(self, singleShot=True, interval=1500)
+        self.copy_timer.timeout.connect(self.output_labels)
         for w in [self.copy_btn, self.export_btn]:
             w.setFixedHeight(36)
             bar.addWidget(w)
@@ -211,7 +229,8 @@ class Window(QWidget):
         blank = QWidget()
         center = box(blank, margin=12, spacing=8)
         center.addStretch()
-        center.addWidget(Paper(), 0, Qt.AlignHCenter)
+        self.paper = Paper()
+        center.addWidget(self.paper, 0, Qt.AlignHCenter)
         self.empty_title = label("", "lead", True)
         self.empty_note = label("", "muted", True)
         self.empty_note.setWordWrap(True)
@@ -224,7 +243,8 @@ class Window(QWidget):
         rows = box(results, (18, 14, 18, 8), 8)
         tools = box(horizontal=True, spacing=12)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Find in transcript")
+        self.search.setPlaceholderText("Filter transcript")
+        self.search.setAccessibleName("Filter transcript")
         self.search.addAction(icon("search"), QLineEdit.LeadingPosition)
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter_rows)
@@ -232,25 +252,34 @@ class Window(QWidget):
         self.info = label("", "note")
         tools.addWidget(self.info)
         rows.addLayout(tools)
+        self.no_matches = QWidget()
+        empty = box(self.no_matches, spacing=12)
+        empty.addStretch()
+        empty.addWidget(label("No matching lines", "lead", True))
+        empty.addWidget(button("Clear filter", "x", self.search.clear), 0, Qt.AlignCenter)
+        empty.addStretch()
+        self.no_matches.hide()
+        rows.addWidget(self.no_matches, 1)
         self.table = TranscriptTable()
         self.table.cellChanged.connect(self.edited)
         rows.addWidget(self.table)
         self.pages.addWidget(results)
         col.addWidget(self.pages, 1)
         self.progress = QProgressBar()
+        self.progress.setAccessibleName("Transcription progress")
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(6)
         self.progress.hide()
         col.addWidget(self.progress)
-        col.addWidget(divider())
-        foot = box(margin=(22, 16, 22, 16), spacing=8, horizontal=True)
+        self.footer = QWidget()
+        foot = box(self.footer, margin=(22, 16, 22, 16), spacing=8, horizontal=True)
         self.state = label("", "note")
         self.state.setWordWrap(True)
         self.duration_text = label("", "note")
         foot.addWidget(self.state, 1)
         foot.addWidget(symbol("clock", 16))
         foot.addWidget(self.duration_text)
-        col.addLayout(foot)
+        col.addWidget(self.footer)
         return card
 
     def whats_new(self):
@@ -258,7 +287,8 @@ class Window(QWidget):
 
     def update_badge(self):
         ready = self.updates.phase == "ready"
-        title = "Restart" if ready and sys.platform != "linux" else ("Update" if self.new_version else "Updates")
+        title = "Update" if self.new_version or ready else "Updates"
+        self.update_button.setVisible(not self.managed)
         self.update_button.setText("" if self.width() < 590 else title)
         self.update_button.setIcon(icon("refresh", "#bf401b" if self.new_version else "#515974"))
         self.update_button.setToolTip(f"Sonaform {self.new_version} available" if self.new_version else "Software updates")
@@ -277,6 +307,7 @@ class Window(QWidget):
         self.update_panel.activateWindow()
 
     def restart_for_update(self):
+        self.table.commit_edit()
         if self.job or self.dirty:
             QMessageBox.information(self.update_panel, "Finish your work first",
                 "Finish your transcription and export any unsaved changes before updating.")
@@ -321,7 +352,7 @@ class Window(QWidget):
                     "balanced": "Adapts to your language and device",
                     "best": "More detail, longer processing"}[name]
             if name != "fast" and self.lang.currentData() in nano.LANGUAGES and not self.terms:
-                note = "Nano · Ready offline" if nano.ready() else "Optional Nano · 723 MB for 3 languages"
+                note = "Nano · Ready offline" if nano.ready() else "Optional 723 MB download for English, Arabic and French"
                 self.hint.setText(note)
                 self.hint.setToolTip("Balanced uses Nano for English, Arabic and French. "
                                      "Choose Fast for shorter subtitles. Vocabulary hints use Whisper.")
@@ -347,12 +378,18 @@ class Window(QWidget):
 
     def reset(self):
         self.pages.setCurrentIndex(0)
-        self.empty_title.setText("Ready when you are" if self.path else "Your transcript starts here")
-        self.empty_note.setText("Click Transcribe to turn speech into editable text." if self.path else
-                                "Add a recording to get editable text and timestamps.")
+        self.empty_title.setText("Ready to transcribe" if self.path else "No recording selected")
+        self.empty_note.setText("Choose Transcribe to start. You can edit each line here." if self.path else
+                                "Open an audio or video file to create text or subtitles.")
+        self.footer.hide()
+        self.copy_timer.stop()
+        self.action.setText("Transcribe")
+        self.action.setIcon(icon("wave", "white" if self.path else "#656575"))
+        self.emphasize_export(False)
         self.table.setRowCount(0)
         self.cues.clear()
         self.search.clear()
+        self.output_labels()
         self.language = ""
         self.dirty = False
         self.duration = 0
@@ -360,12 +397,24 @@ class Window(QWidget):
         self.state.setText("Ready to transcribe" if self.path else "Waiting for a file")
         self.state.setToolTip("")
         self.outputs_enabled(False)
+        self.reflow()
 
     def outputs_enabled(self, enabled):
         self.export_btn.setEnabled(enabled)
         self.copy_btn.setEnabled(enabled)
 
+    def emphasize_export(self, ready):
+        for control, primary in ((self.export_btn, ready), (self.action, not ready)):
+            control.setObjectName("primary" if primary else "")
+            control.style().unpolish(control)
+            control.style().polish(control)
+        self.export_btn.setIcon(icon("save", "white" if ready else "#515974"))
+        if ready:
+            self.action.setIcon(icon("wave"))
+            self.action.setText("Transcribe again")
+
     def discard(self):
+        self.table.commit_edit()
         return not self.dirty or QMessageBox.question(
             self, "Discard transcript?", "This transcript has unsaved changes. Discard it?",
             QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Discard
@@ -396,6 +445,7 @@ class Window(QWidget):
         self.show_results = False
         self.reflow()
         self.drop.display(path, size)
+        self.drop.compact(self.height() < 710, self.height() < 590)
         self.action.setEnabled(bool(path))
         self.action.setToolTip("Transcribe (Ctrl+Enter)" if path else "Choose a file to begin")
         self.reset()
@@ -416,11 +466,15 @@ class Window(QWidget):
 
     def run_or_cancel(self):
         if self.job:
+            self.cancel_job()
+        else:
+            self.start()
+
+    def cancel_job(self):
+        if self.job:
             self.cancelled = True
             darija.stop_children(self.pid)
             self.job.kill()
-        else:
-            self.start()
 
     def start(self):
         if self.job or not self.path:
@@ -440,6 +494,7 @@ class Window(QWidget):
             return
         self.reset()
         self.empty_title.setText("Processing your recording")
+        self.footer.show()
         self.show_results = True
         self.reflow()
         self.empty_note.setText("Text will appear here as speech is recognized.")
@@ -461,6 +516,7 @@ class Window(QWidget):
     def launch_worker(self, cpu_only=False):
         self.cpu_only = cpu_only
         self.job = QProcess(self)
+        self.reflow()
         self.job.setWorkingDirectory(str(RESOURCES))
         self.job.readyReadStandardOutput.connect(self.receive)
         self.pid = 0
@@ -597,10 +653,16 @@ class Window(QWidget):
             w.setEnabled(True)
         self.table.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
         self.outputs_enabled(bool(self.cues))
+        self.emphasize_export(bool(self.cues))
         if self.cancelled:
             self.state.setText("Cancelled · Partial transcript" if self.cues else "Cancelled")
             self.empty_title.setText("Transcription cancelled")
             self.empty_note.setText("Click Transcribe to start again.")
+        elif not self.cues and (self.failure.startswith("No speech detected") or
+                                (self.complete and not code and not self.failure)):
+            self.state.setText("Finished")
+            self.empty_title.setText("No speech detected")
+            self.empty_note.setText("Check the recording and language, or turn off Filter out silence and try again.")
         elif code or self.failure or not self.complete:
             reason = self.failure or f"The worker stopped unexpectedly ({code}). Try Tiny or check the installation."
             self.state.setText("Stopped · Partial transcript" if self.cues else "Could not transcribe")
@@ -625,14 +687,26 @@ class Window(QWidget):
 
     def find(self):
         if self.cues:
+            self.show_results = True
+            self.reflow()
             self.search.setFocus()
             self.search.selectAll()
 
     def update_count(self, count):
         suffix = "segment" if count == 1 else "segments"
-        self.info.setText(f"{self.language}  ·  {count} {suffix}")
+        filtering = bool(self.search.text().strip())
+        self.info.setText(f"{count} of {len(self.cues)}" if filtering else
+                          f"{self.language}  ·  {count} {suffix}")
+        self.no_matches.setVisible(filtering and not count)
+        self.table.setVisible(not filtering or bool(count))
+
+    def output_labels(self):
+        filtering = bool(self.search.text().strip())
+        self.copy_btn.setText("Copy all" if filtering else "Copy")
+        self.export_btn.setText("Export all" if filtering else "Export")
 
     def filter_rows(self):
+        self.output_labels()
         query = self.search.text().strip().casefold()
         count = 0
         for i, cue in enumerate(self.cues):
@@ -645,6 +719,8 @@ class Window(QWidget):
         if column == 1:
             self.cues[row].text = self.table.item(row, column).text()
             self.dirty = True
+            self.state.setText("Unsaved edits" + ("" if self.complete else "  ·  Partial transcript"))
+            self.state.setToolTip("")
             self.table.resizeRowToContents(row)
             self.outputs_enabled(any(c.text.strip() for c in self.cues))
             self.filter_rows()
@@ -652,7 +728,7 @@ class Window(QWidget):
     def copy(self):
         QApplication.clipboard().setText(render(self.cues, "txt").rstrip())
         self.copy_btn.setText("Copied")
-        QTimer.singleShot(1500, lambda: self.copy_btn.setText("Copy"))
+        self.copy_timer.start()
 
     def export_menu(self):
         menu = QMenu(self)
@@ -665,7 +741,7 @@ class Window(QWidget):
         if self.job or not self.cues:
             return
         # Commit an open cell editor before reading the cues on Ctrl+S.
-        self.export_btn.setFocus()
+        self.table.commit_edit()
         if not self.export_btn.isEnabled():
             return
         default = self.path.with_suffix("." + kind)
@@ -696,6 +772,7 @@ class Window(QWidget):
         self.state.setToolTip(str(dest))
 
     def closeEvent(self, event):
+        self.table.commit_edit()
         safe = not self.job and not self.dirty
         if self.job:
             if QMessageBox.question(self, "Stop transcription?",

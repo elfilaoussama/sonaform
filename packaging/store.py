@@ -62,8 +62,13 @@ def digest(path):
 def build(mode):
     xml = manifest(mode)
     sdk = Path(os.environ["ProgramFiles(x86)"]) / "Windows Kits/10/bin"
-    tool = max(sdk.glob("10.0.*/x64/makeappx.exe"),
+    tool = max(sdk.glob("10.0.*/x64/makeappx.exe"), default=None,
                key=lambda p: tuple(map(int, p.parents[1].name.split("."))))
+    if tool is None:
+        # Microsoft.Windows.SDK.BuildTools also ships a standalone x64 tool.
+        tool = Path(os.environ.get("SONAFORM_MAKEAPPX", ""))
+        if not tool.is_absolute() or tool.name.lower() != "makeappx.exe" or not tool.is_file():
+            raise RuntimeError("Install the Windows SDK or set SONAFORM_MAKEAPPX to its x64 MakeAppx.exe")
     dest = Path(f"build/store/Sonaform-{VERSION}-x64-{mode}.msix").absolute()
     dest.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory() as tmp:

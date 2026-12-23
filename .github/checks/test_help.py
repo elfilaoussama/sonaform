@@ -75,6 +75,18 @@ class HelpTests(unittest.TestCase):
             self.menu.update_action.trigger()
             check.assert_called_once()
 
+    def test_store_updates_stay_managed(self):
+        self.w.managed = "Microsoft Store"
+        self.w.update_badge()
+        self.assertFalse(self.w.update_button.isVisible())
+        with patch.object(self.u, "check") as check:
+            self.menu.prepare()
+            self.menu.update_action.trigger()
+            check.assert_not_called()
+        self.assertIn("Microsoft Store", self.w.update_panel.message.text())
+        self.assertFalse(self.w.update_panel.action.isVisible())
+        self.assertFalse(self.w.update_panel.findChildren(Switch))
+
     def test_plain_language_and_preferences(self):
         with patch.object(self.u, "check"):
             self.w.view_update()

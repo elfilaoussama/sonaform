@@ -68,7 +68,7 @@ class Switch(QCheckBox):
             p.setBrush(QColor("#cf4219" if self.isEnabled() and self.isChecked() else "#a0a4b1"))
             p.drawRoundedRect(3, 4, 42, 22, 11, 11)
             p.setBrush(Qt.white)
-            p.drawEllipse(26 if self.isEnabled() and self.isChecked() else 6, 7, 16, 16)
+            p.drawEllipse(26 if self.isChecked() else 6, 7, 16, 16)
 
 
 class UpdatePanel(QDialog):
@@ -201,6 +201,7 @@ class UpdatePanel(QDialog):
             "installing": ("Installing…", "Installing…"),
         }[state]
         self.bar.setVisible(busy)
+        self.bar.setAccessibleName(title)
         done, total = u.amount
         self.bar.setRange(0, 100 if total and state == "loading" else 0)
         message = u.message

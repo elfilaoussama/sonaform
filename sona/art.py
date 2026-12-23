@@ -61,9 +61,9 @@ class Choice(QComboBox):
 
 
 class Wave(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.setFixedHeight(62)
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.backdrop = False
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
 
     def paintEvent(self, event):
@@ -71,6 +71,9 @@ class Wave(QWidget):
             p.setRenderHint(QPainter.Antialiasing)
             w, h = self.width(), self.height()
             p.scale(w / 320, h / 70)
+            if self.backdrop:
+                self.draw_backdrop(p)
+                return
             gradient = QLinearGradient(0, 0, 320, 0)
             for x, color in [(0, "#003d3443"), (.18, "#e76382"), (.44, "#ff7745"),
                              (.64, "#ffce88"), (.86, "#ff8054"), (1, "#00433337")]:
@@ -83,6 +86,23 @@ class Wave(QWidget):
                 curve.cubicTo(156, 86 - 24*t, 161, -23 - 6*t, 204, 30 + 18*t)
                 curve.cubicTo(252, 82 - 22*t, 262, 14 + 9*t, 320, 34)
                 p.drawPath(curve)
+
+    @staticmethod
+    def draw_backdrop(p):
+        # Keep the bright crests on either side of the controls.
+        ink = QLinearGradient(0, 0, 320, 0)
+        for x, color in [(0, "#00e76382"), (.13, "#ace76382"), (.32, "#28ff7745"),
+                         (.54, "#10ff7745"), (.72, "#28ffce88"), (.87, "#baffbd77"),
+                         (1, "#00ff8054")]:
+            ink.setColorAt(x, QColor(color))
+        p.setPen(QPen(ink, .48))
+        for i in range(15):
+            t = (i - 7) / 7
+            curve = QPainterPath(QPointF(0, 39 + t))
+            curve.cubicTo(37, 38 - 24*t, 40, 14 + 6*t, 82, 40 + 2*t)
+            curve.cubicTo(137, 74 - 10*t, 194, 73 + 8*t, 240, 39 - 6*t)
+            curve.cubicTo(288, 5 + 19*t, 286, 55 - 4*t, 320, 47 + t)
+            p.drawPath(curve)
 
 
 class Paper(QWidget):

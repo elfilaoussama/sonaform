@@ -11,7 +11,7 @@ import numpy as np
 from PySide6.QtCore import Qt, QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
-from sona.__main__ import Window, FORMATS
+from sona.__main__ import Window, FORMATS, Cue
 from sona.models import present
 
 SAMPLE = Path(__file__).resolve().parents[2] / "docs/assets/speech.wav"
@@ -73,7 +73,9 @@ class DesktopTests(unittest.TestCase):
         self.w.job.finished.connect(loop.quit)
         timer.start(90000)
         if cancel:
-            QTimer.singleShot(10, self.w.action.click)
+            self.assertTrue(self.w.cancel_btn.isVisible())
+            self.assertFalse(self.w.paper.isVisible())
+            QTimer.singleShot(10, self.w.cancel_btn.click)
         loop.exec()
         if not timer.isActive():
             self.w.job.kill()
@@ -141,8 +143,14 @@ class DesktopTests(unittest.TestCase):
         with patch.object(QFileDialog, "getOpenFileName", return_value=(str(path), "")):
             self.w.drop.pick.click()
         self.assertTrue(self.w.action.isEnabled())
+        wave = self.w.drop.wave
+        self.assertTrue(wave.isVisible() and wave.backdrop)
+        self.assertTrue(wave.testAttribute(Qt.WA_TransparentForMouseEvents))
         self.w.drop.clear.click()
         self.assertIsNone(self.w.path)
+        self.w.resize(1060, 710)
+        self.app.processEvents()
+        self.assertTrue(wave.isVisible() and not wave.backdrop)
         self.w.resize(860, 590)
         self.app.processEvents()
         self.assertLess(self.w.drop.geometry().bottom(), self.w.lang.y() - 20)
@@ -202,11 +210,41 @@ class DesktopTests(unittest.TestCase):
         self.w.select(None)
         self.assertFalse(self.w.terms)
 
+    def test_active_editor_before_save_and_discard(self):
+        w = self.w
+        w.select(SAMPLE)
+        w.complete = True
+        w.pages.setCurrentIndex(1)
+        w.table.blockSignals(True)
+        w.cues.append(Cue(0, 2, "First"))
+        w.table.append(w.cues[0])
+        w.table.blockSignals(False)
+        w.outputs_enabled(True)
+        w.reflow()
+        item = w.table.item(0, 1)
+        w.table.setCurrentItem(item)
+        w.table.editItem(item)
+        w.table.indexWidget(w.table.currentIndex()).setPlainText("Bonjour")
+        dest = self.folder / "test.txt"
+        with patch.object(QFileDialog, "getSaveFileName", return_value=(str(dest), "")):
+            w.export("txt")
+        self.assertEqual(dest.read_text(encoding="utf-8").strip(), "Bonjour")
+        w.table.editItem(item)
+        w.table.indexWidget(w.table.currentIndex()).setPlainText("مرحبا")
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Cancel):
+            self.assertFalse(w.close())
+        self.assertTrue(w.dirty)
+        self.assertEqual(w.cues[0].text, "مرحبا")
+
     def test_cancel_and_retry_corrupt(self):
+        self.w.resize(414, 430)
+        self.app.processEvents()
+        self.assertTrue(self.w.left.rect().contains(self.w.action.geometry()))
         path = self.folder / "démo.mp3"
         path.write_bytes(b"broken audio")
         self.transcribe(path, cancel=True)
         self.assertTrue(self.w.cancelled)
+        self.assertFalse(self.w.cancel_btn.isVisible())
         self.transcribe(path)
         self.assertIn("Cannot decode", self.w.failure)
 
@@ -232,6 +270,18 @@ class DesktopTests(unittest.TestCase):
                 self.w.table.item(0, 1).setText("Edited · مرحبا")
                 self.w.search.setText("edited")
                 self.assertTrue(self.w.table.isRowHidden(1))
+                self.assertEqual(self.w.info.text(), f"1 of {len(self.w.cues)}")
+                self.assertEqual(self.w.copy_btn.text(), "Copy all")
+                self.assertEqual(self.w.export_btn.text(), "Export all")
+                self.w.resize(414, 430)
+                self.w.switch_panel()
+                self.assertFalse(self.w.right.isVisible())
+                self.w.find()
+                self.assertTrue(self.w.search.isVisible())
+                self.w.search.setText("no-such-line")
+                self.assertTrue(self.w.no_matches.isVisible())
+                self.w.search.setText("edited")
+                self.assertTrue(self.w.table.isVisible())
                 for kind in FORMATS:
                     export = self.folder / f"résultat.{kind}"
                     with patch.object(QFileDialog, "getSaveFileName", return_value=(str(export), "")):
@@ -241,3 +291,8 @@ class DesktopTests(unittest.TestCase):
                     if kind == "json":
                         self.assertEqual(len(json.loads(data)), len(self.w.cues))
                 self.assertFalse(self.w.dirty)
+                self.w.table.item(0, 1).setText("New edit")
+                self.assertTrue(self.w.dirty)
+                self.assertEqual(self.w.state.text(), "Unsaved edits")
+                self.assertFalse(self.w.state.toolTip())
+                self.w.dirty = False

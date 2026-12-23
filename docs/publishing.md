@@ -20,6 +20,10 @@ For a bad release, stop distribution and prepare a higher patch version. Keep th
 
 ## Microsoft Store
 
+Use the [MSIX submission route](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options). Microsoft signs the package after certification. Direct downloads need their own publisher signature. Keep the warning for unsigned downloads.
+
+Install the Windows SDK or set `SONAFORM_MAKEAPPX` to the absolute path of the x64 MakeAppx.exe from Microsoft.Windows.SDK.BuildTools. Verify the Microsoft signature before use. The validation build unpacks the MSIX, compares the application files and runs a local transcription. This does not test an installed package identity. Before release, test an installed flight with the real Store identity, verify that Help shows managed updates and check that the app never offers its standalone updater or executable add-ons.
+
 On Windows, run `python packaging/build.py --store validation` for a test MSIX. Before a submission, reserve the name in Partner Center. Set `STORE_NAME`, `STORE_PUBLISHER` and `STORE_DISPLAY_NAME` in the local build environment to the assigned package identity, publisher including CN=, and publisher display name. Run `python packaging/build.py --store submission`. Submit the resulting package through Partner Center for certification. Keep validation builds out of Releases.
 
 ## Windows and Mac

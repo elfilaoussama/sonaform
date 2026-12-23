@@ -52,13 +52,13 @@ Sonaform automatically lifts quiet passages in English and French when needed. Y
 
 ## Find and check a quote
 
-Type a word into **Find in transcript**. The time beside each match tells you where to listen in the original recording. Hover over it for the exact start and end times. Double-click a line to edit it, then click outside the line to finish. Editing words keeps the timing intact.
+Type a word into **Filter transcript**. The time beside each match tells you where to listen in the original recording. Hover over it for the exact start and end times. Double-click a line to edit it, then click outside the line to finish. Editing words keeps the timing intact.
 
 Check names, figures and quotes against the recording before publishing. If a soft voice is missing, try transcribing again with **Filter out silence** turned off. Save any edits before restarting. Sonaform doesn’t identify individual speakers.
 
 ## Save your work
 
-**Export before closing.** Sonaform keeps the transcript in memory. **Copy** and **Export** include every nonempty line, even when search hides some lines.
+**Export before closing.** Sonaform keeps the transcript in memory. When a filter is active, **Copy all** and **Export all** include every nonempty line, including hidden lines.
 
 | What you need | What to choose |
 | --- | --- |
