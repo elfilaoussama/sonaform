@@ -70,8 +70,8 @@ export function updateLinks(root, releases) {
     if (!item || newer(link.dataset.version, item.version)) continue
     link.href = item.url
     link.dataset.version = item.version
-    link.querySelector('small').textContent = 'v' + item.version + ' · ' +
-      Math.round(item.size / 1000000) + ' MB'
+    link.querySelector('small').textContent = 'v' + item.version + ' (' +
+      Math.round(item.size / 1000000) + ' MB)'
     if (newer(item.version, latest?.version)) latest = item
   }
   const card = root.querySelector('#mac-download')
@@ -80,8 +80,8 @@ export function updateLinks(root, releases) {
     card.href = pkg.url
     card.dataset.universal = 'true'
     card.dataset.version = pkg.version
-    card.querySelector('small').textContent = 'v' + pkg.version + ' · ' +
-      Math.round(pkg.size / 1000000) + ' MB'
+    card.querySelector('small').textContent = 'v' + pkg.version + ' (' +
+      Math.round(pkg.size / 1000000) + ' MB)'
     root.querySelector('#mac-options').hidden = true
     if (newer(pkg.version, latest?.version)) latest = pkg
   } else if (macPlatform) setMacDownload(root, macPlatform)
@@ -90,7 +90,7 @@ export function updateLinks(root, releases) {
     if (notes.dataset.version && newer(notes.dataset.version, latest.version)) return
     notes.dataset.version = latest.version
     notes.href = latest.details
-    notes.textContent = 'What’s new in ' + latest.version + ' ↗'
+    notes.querySelector('span').textContent = 'What’s new in ' + latest.version
   }
 }
 
