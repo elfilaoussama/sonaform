@@ -17,10 +17,15 @@ p{margin:0 0 14px;color:#474854}a{color:#a5310f;text-decoration:none}main a,foot
 .lead{border-left:4px solid #ed5427;padding-left:18px;font-size:20px;margin:28px 0;color:inherit}
 footer{border-top:1px solid #dedbd5;border-bottom:0;margin-top:40px}
 @media(prefers-reduced-motion:no-preference){a:not(.package),summary{transition:color .16s,background-color .16s,border-color .16s}}
+/* Keep control labels plain through hover, press, focus and selection. */
+:is(a:any-link,button,summary,[role="button"],[role="link"]),
+:is(a:any-link,button,summary,[role="button"],[role="link"]) *,
+::selection {text-decoration:none !important}
+.wordmark{display:inline-block}
 </style>
 </head>
 <body>
-<header><a href="./"><img src="mark.svg" alt="" width="40" height="40">Sonaform</a></header>
+<header><a href="./"><img src="mark.svg" alt="" width="40" height="40"><span class="wordmark">Sonaform</span></a></header>
 <main>
 <h1>Sonaform Privacy Policy</h1>
 <p>Last updated December 23, 2026</p>

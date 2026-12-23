@@ -31,8 +31,13 @@ a:focus-visible,summary:focus-visible{outline:3px solid #bd471b;outline-offset:4
 @media(max-width:820px){.packages{grid-template-columns:1fr;gap:10px}}
 @media(max-width:580px){.packages{grid-template-columns:1fr;gap:10px}.package{display:grid;grid-template-columns:1fr auto;align-items:center;padding:16px;gap:3px 6px}.package b{font-size:19px}.package span{font-size:13px}.package strong{grid-column:2;grid-row:1;margin:0;font-size:14px}.package small{justify-self:end;font-size:12px}}
 @media(prefers-reduced-motion:no-preference){a:not(.package),summary{transition:color .16s,background-color .16s,border-color .16s}}
+/* Keep control labels plain through hover, press, focus and selection. */
+:is(a:any-link,button,summary,[role="button"],[role="link"]),
+:is(a:any-link,button,summary,[role="button"],[role="link"]) *,
+::selection {text-decoration:none !important}
+.wordmark{display:inline-block}
 </style></head><body>
-<header class="wrap"><a href="#" class="brand"><img src="mark.svg" alt="">Sonaform</a><nav><a href="#demo">Try a sample</a><a href="#faq">FAQ</a><a class="border" href="#downloads">Download ↓</a></nav></header>
+<header class="wrap"><a href="#" class="brand"><img src="mark.svg" alt=""><span class="wordmark">Sonaform</span></a><nav><a href="#demo">Try a sample</a><a href="#faq">FAQ</a><a class="border" href="#downloads">Download ↓</a></nav></header>
 <main><section class="hero"><svg aria-hidden="true" class="wave" viewBox="0 0 1440 240" preserveAspectRatio="none" fill="none" stroke="#e77035" stroke-opacity=".22"><path d="M-10 190 C310 25 420 345 770 118 S1160 300 1450 50"/>
 <path d="M-10 193 C310 32 420 338 770 122 S1160 293 1450 56"/>
 <path d="M-10 196 C310 39 420 331 770 126 S1160 286 1450 62"/>
@@ -86,7 +91,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #bd471b;outline-offset:4
 <details><summary>How do I save a transcript or create subtitles?</summary><p>Review the transcript and double-click any segment to edit it. Choose Export and save as TXT for plain text, SRT or VTT for subtitles, or JSON for structured data.</p></details>
 <details><summary>Which download should I choose?</summary><p>Choose Windows or Ubuntu for a 64-bit Intel or AMD computer. On a Mac, choose the Mac download. If your browser needs help with an older release, follow the short guide below the download button. <a href="#downloads">See downloads</a>.</p></details>
 <details><summary>How do I get updates?</summary><p>On Windows and Ubuntu, open Updates to check for a new version or turn on automatic downloads. If you have an older version without this button, export your work, close Sonaform and <a href="#downloads">install the latest version for your computer</a> once. On Mac, check the version shown above each time you visit.</p></details>
-<footer class="wrap"><a href="#" class="brand"><img src="mark.svg" alt="">Sonaform</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/elfilaoussama/sonaform/issues">Report an issue ↗</a><a href="https://github.com/elfilaoussama/sonaform">Source code ↗</a></footer>
+<footer class="wrap"><a href="#" class="brand"><img src="mark.svg" alt=""><span class="wordmark">Sonaform</span></a><a href="privacy.html">Privacy policy</a><a href="https://github.com/elfilaoussama/sonaform/issues">Report an issue ↗</a><a href="https://github.com/elfilaoussama/sonaform">Source code ↗</a></footer>
 <script>
 const entries=["When did you know the bakery was going to make it?","I remember the exact morning.","It was our third Saturday.","We'd put six chairs by the window.","By eight, people were bringing their own.","We ran out of chairs before we ran out of bread.","That's when I knew."];
 const search=document.querySelector('#query'),results=document.querySelector('#results');
