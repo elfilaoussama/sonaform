@@ -94,22 +94,60 @@ export function updateLinks(root, releases) {
   }
 }
 
+// Store only public release metadata. Validate cached links like network responses.
+const snapshotKey = 'sonaform.public-downloads.v1'
+const interval = 5 * 60 * 1000
+let known = []
 let checking = false
 let checkedAt = 0
+
+export function snapshot(releases) {
+  const chosen = selectDownloads(releases)
+  const grouped = new Map()
+  for (const item of Object.values(chosen)) {
+    const tag = 'v' + item.version
+    if (!grouped.has(tag)) grouped.set(tag, {
+      tag_name: tag, html_url: item.details, draft: false, prerelease: false,
+      published_at: true, assets: []
+    })
+    grouped.get(tag).assets.push({
+      name: item.url.split('/').pop(), state: 'uploaded',
+      size: item.size, browser_download_url: item.url
+    })
+  }
+  return [...grouped.values()]
+}
+
+function restore() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(snapshotKey))
+    if (Array.isArray(cached)) known = snapshot([...known, ...cached])
+  } catch { /* Storage can be disabled. */ }
+  if (known.length) updateLinks(document, known)
+}
+
 async function refresh() {
   if (checking || document.hidden) return
   checking = true
   checkedAt = Date.now()
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 8000)
+  const timer = setTimeout(() => controller.abort(), 10000)
   try {
-    const response = await fetch('https://api.github.com/repos/' + repository + '/releases?per_page=30', {
+    const response = await fetch('https://api.github.com/repos/' + repository + '/releases?per_page=100', {
       credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
       cache: 'no-cache', signal: controller.signal
     })
-    if (response.ok) updateLinks(document, await response.json())
+    if (!response.ok) return
+    const releases = await response.json()
+    if (!Array.isArray(releases)) return
+    const fresh = snapshot(releases)
+    if (!fresh.length) return
+    // Keep older platform builds if a newer release only ships on one OS.
+    known = snapshot([...fresh, ...known])
+    updateLinks(document, known)
+    localStorage.setItem(snapshotKey, JSON.stringify(known))
   } catch {
-    // The page already contains working download links for offline or rate-limited visitors.
+    // Retain the last validated links when offline, rate limited or storage is blocked.
   } finally {
     checking = false
     clearTimeout(timer)
@@ -117,14 +155,18 @@ async function refresh() {
 }
 
 if (typeof document !== 'undefined') {
+  restore()
   legacyMac(navigator.userAgentData).then(platform => {
     macPlatform = platform
     setMacDownload(document, platform)
   })
   refresh()
-  setInterval(refresh, 15 * 60 * 1000)
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - checkedAt > 5 * 60 * 1000) refresh()
-  })
-  window.addEventListener('pageshow', event => { if (event.persisted) refresh() })
+  const checkIfDue = () => {
+    if (Date.now() - checkedAt >= interval) refresh()
+  }
+  setInterval(checkIfDue, 60000)
+  document.addEventListener('visibilitychange', checkIfDue)
+  window.addEventListener('online', refresh)
+  window.addEventListener('pageshow', event => { if (event.persisted) checkIfDue() })
+  window.addEventListener('storage', event => { if (event.key === snapshotKey) restore() })
 }
