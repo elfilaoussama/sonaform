@@ -38,7 +38,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #bd471b;outline-offset:4
 .wordmark{display:inline-block}
 .icon{flex:none;vertical-align:middle;margin-left:6px}.more .icon,footer .icon{width:15px;height:15px}summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}summary::-webkit-details-marker{display:none}details[open] summary .icon{transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){summary .icon{transition:transform .16s}}
-</style></head><body>
+</style><link rel="stylesheet" href="motion.css?v=1"></head><body>
 <header class="wrap"><a href="#" class="brand"><img src="mark.svg" alt=""><span class="wordmark">Sonaform</span></a><nav><a href="#demo">Try a sample</a><a href="#faq">FAQ</a><a class="border" href="#downloads">Download<svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a></nav></header>
 <main><section class="hero"><svg aria-hidden="true" class="wave" viewBox="0 0 1440 240" preserveAspectRatio="none" fill="none" stroke="#e77035" stroke-opacity=".22"><path d="M-10 190 C310 25 420 345 770 118 S1160 300 1450 50"/>
 <path d="M-10 193 C310 32 420 338 770 122 S1160 293 1450 56"/>
@@ -103,5 +103,17 @@ entries.forEach((line,i)=>{const at=line.toLowerCase().indexOf(q);if(at<0)return
 const row=document.createElement('div'),time=document.createElement('span'),body=document.createElement('div'),hit=document.createElement('mark');
 row.className='row';time.textContent='00:00:'+['00','02','05','07','10','13','16'][i];hit.textContent=line.slice(at,at+q.length);body.append(line.slice(0,at),hit,line.slice(at+q.length));row.append(time,body);results.append(row)});
 if(!results.childElementCount)results.textContent='No matches. Try “bread” or clear the search.';
-}search.oninput=render;render()
+}search.oninput=render;render();
+if ('IntersectionObserver' in window && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      observer.unobserve(entry.target)
+      if (entry.target.matches(':focus-within')) continue
+      entry.target.classList.add('arrive')
+      setTimeout(() => entry.target.classList.remove('arrive'), 550)
+    }
+  })
+  document.querySelectorAll('.dark .grid,.downloads h2,.packages,.faq h2').forEach(el => observer.observe(el))
+}
 </script><script type="module" src="downloads.mjs?v=sync2"></script></body></html>
