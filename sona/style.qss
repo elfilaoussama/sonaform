@@ -1,5 +1,12 @@
 QWidget { font-family: "Segoe UI", "Helvetica Neue", "Noto Sans", "Arial"; font-size: 14px; color: #222332; }
 QWidget#root { background: #f6f5f2; }
+QDialog#library { background: #f6f5f2; }
+QDialog#library QTabWidget::pane { background: white; border: 1px solid #dedbd7; border-radius: 10px; }
+QDialog#library QTabBar::tab { padding: 9px 19px; font-weight: 600; color: #656575; border-bottom: 2px solid transparent; }
+QDialog#library QTabBar::tab:selected { color: #b53a19; border-bottom-color: #cf4219; }
+QDialog#library QListWidget { background: white; border: 1px solid #e6e2db; border-radius: 8px; padding: 4px; }
+QDialog#library QListWidget::item { padding: 10px; border-radius: 5px; }
+QDialog#library QListWidget::item:selected { background: #fff0e7; color: #902a10; }
 QScrollArea#sourceScroll, QScrollArea#sourceScroll > QWidget, QScrollArea#sourceScroll > QWidget > QWidget { background: transparent; }
 QFrame#top { background: white; border-bottom: 1px solid #e6e2db; }
 QFrame#card { background: white; border: 1px solid #dedbd7; border-radius: 12px; }

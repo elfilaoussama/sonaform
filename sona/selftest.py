@@ -16,6 +16,7 @@ def main():
         return 2
     app = QApplication([])
     window = Window()
+    window.autosave = False
     # A packaged smoke test must never wait for interactive downloads.
     window.model_download = lambda *_: window.job.write(b"no\n")
     window.optional_download = lambda *_: window.job.write(b"no\n")

@@ -1,7 +1,7 @@
-## What’s new in 1.4.0
+## What’s new in 1.5.0
 
-**Find the right line.** See how many lines match your filter. Copy all and Export all include your entire transcript.
+**Pick up where you left off.** Open Drafts to recover work saved automatically on this computer. Drafts expire after 30 days without changes. Switch off autosave before starting a private session.
 
-**Keep your edits.** Saving includes the line you are typing. When you edit a saved transcript, Sonaform shows that you have unsaved changes.
+**Make room for your next recording.** Open Storage in Drafts to review optional downloads and remove files you no longer need.
 
-**Work in smaller windows.** Transcribe stays within reach as you scroll through settings, and you can cancel directly from the transcript.
+**Keep your place.** File controls stay in place and large transcripts adjust to the window one screen at a time.

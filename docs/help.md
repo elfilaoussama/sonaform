@@ -55,7 +55,11 @@ Search changes what’s visible. **Copy** and **Export** include the entire tran
 
 ## Is my work saved automatically?
 
-No. **Export before closing or switching recordings.** If you cancel a transcription, you can still export the text that has appeared so far.
+Yes. From 1.5.0, **Drafts** saves text, timing, language and the source file path locally by default. It does not copy your recording. Drafts are readable by your computer account and may be included in device backups. They expire after 30 days without changes, checked on launch and when opening Drafts. Export a permanent copy of important work.
+
+For private work, turn off autosave in **Drafts** before starting. This preference persists. Delete earlier drafts separately. In private mode, export before leaving the transcript. If you cancel a job, you can still export completed lines.
+
+Open **Drafts** and select **Storage** to review optional files and abandoned downloads. Finish active jobs before removing anything. You can download optional models again when needed.
 
 ## Still stuck?
 

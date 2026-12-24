@@ -1,6 +1,7 @@
 """Immutable model revisions. No Hugging Face API or login is required."""
 import hashlib
 import os
+import shutil
 import ssl
 from http.client import IncompleteRead
 from pathlib import Path
@@ -97,6 +98,8 @@ def prepare(name, report, *, allow_download=True):
         if not verified(path, digest):
             if not allow_download:
                 raise FileNotFoundError(f"{name.title()} is missing or damaged.")
+            if shutil.disk_usage(directory).free < max(0, size * 1_000_000 - done) + 100_000_000:
+                raise OSError(f"Free up space in Drafts and storage before downloading {name.title()}.")
             url = f"https://huggingface.co/{repo}/resolve/{revision}/{filename}"
 
             def progress(count):

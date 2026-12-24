@@ -1,7 +1,7 @@
-from PySide6.QtCore import Qt, QSize, QTimer, Signal
+from PySide6.QtCore import Qt, QSize, QTimer, Signal, QPropertyAnimation, QEasingCurve
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QSizePolicy, QFrame, QLabel, QPushButton, QHBoxLayout, QVBoxLayout, QTableWidget,
+    QApplication, QGraphicsOpacityEffect, QSizePolicy, QFrame, QLabel, QPushButton, QHBoxLayout, QVBoxLayout, QTableWidget,
     QTableWidgetItem, QStyledItemDelegate, QPlainTextEdit, QHeaderView, QAbstractItemView,
 )
 from .art import icon, Wave, ACCENT
@@ -154,6 +154,21 @@ def divider(vertical=False):
     return line
 
 
+def fade_in(widget):
+    if (not widget.isVisible() or widget.window().property("reduceMotion")
+            or not QApplication.isEffectEnabled(Qt.UI_AnimateCombo)):
+        return
+    effect = QGraphicsOpacityEffect(widget)
+    widget.setGraphicsEffect(effect)
+    animation = QPropertyAnimation(effect, b"opacity", effect)
+    animation.setDuration(145)
+    animation.setStartValue(0.42)
+    animation.setEndValue(1.0)
+    animation.setEasingCurve(QEasingCurve.OutCubic)
+    animation.finished.connect(lambda: widget.setGraphicsEffect(None))
+    animation.start()
+
+
 class DropArea(QFrame):
     browse = Signal()
     remove = Signal()
@@ -161,11 +176,12 @@ class DropArea(QFrame):
     def __init__(self):
         super().__init__()
         self.setObjectName("drop")
-        self.setMinimumHeight(191)
+        self.setMinimumHeight(138)
         self.setCursor(Qt.PointingHandCursor)
         layout = box(self, (10, 6, 10, 12), 5)
         layout.addStretch()
         self.wave = Wave(self)
+        self.wave.backdrop = True
         self.head = label("", "dropTitle", True)
         self.head.setMinimumWidth(1)
         self.head.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
@@ -188,26 +204,20 @@ class DropArea(QFrame):
         self.display(None)
 
     def compact(self, enabled, short=False):
-        self.wave.backdrop = bool(self.path) or short
-        space = 0 if self.wave.backdrop else (38 if enabled else 67)
-        self.layout().setContentsMargins(10, 6 + space, 10, 12)
-        self.setFixedHeight((150 if enabled else 191) if space else
-                            (106 if short else 116 if enabled else 138))
+        self.setFixedHeight(106 if short else 116 if enabled else 138)
         self.layout().setSpacing(2 if enabled else 5)
         self.position_wave()
         self.wave.update()
 
     def position_wave(self):
-        if self.wave.backdrop:
-            self.wave.setGeometry(2, 0, self.width() - 4, self.height())
-        else:
-            height = 36 if self.height() < 191 else 62
-            self.wave.setGeometry(10, 10, self.width() - 20, height)
+        self.wave.setGeometry(2, 0, self.width() - 4, self.height())
 
     def display(self, path, size=0):
         self.path = path
         self.clear.setVisible(bool(path))
         self.pick.setText("Change file" if path else "Browse files")
+        fade_in(self.head)
+        fade_in(self.sub)
         self.head.setToolTip(str(path or ""))
         self.fit()
         self.sub.setText(f"{path.suffix[1:].upper()}   ·   {size / 1048576:.2f} MB" if path
@@ -233,8 +243,12 @@ class DropArea(QFrame):
 
 
 class TextDelegate(QStyledItemDelegate):
+    typing = Signal()
+
     def createEditor(self, parent, option, index):
-        return QPlainTextEdit(parent)
+        editor = QPlainTextEdit(parent)
+        editor.textChanged.connect(self.typing)
+        return editor
 
     def setEditorData(self, editor, index):
         editor.setPlainText(index.data())
@@ -259,8 +273,29 @@ class TranscriptTable(QTableWidget):
         self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.setItemDelegateForColumn(1, TextDelegate(self))
         self.reflow = QTimer(self, singleShot=True, interval=90)
-        self.reflow.timeout.connect(self.resizeRowsToContents)
-        self.horizontalHeader().sectionResized.connect(lambda *_: self.reflow.start())
+        self.reflow.timeout.connect(self.size_visible)
+        self.horizontalHeader().sectionResized.connect(lambda *_: self.reflow.start(75))
+        self.verticalScrollBar().valueChanged.connect(self.schedule_visible)
+        self.heights = {}
+
+    def schedule_visible(self):
+        if not self.reflow.isActive():
+            self.reflow.start(16)
+
+    def size_visible(self):
+        # Keep offscreen rows at their last known height until they enter the viewport.
+        y = 0
+        width = self.columnWidth(1)
+        while y < self.viewport().height():
+            row = self.rowAt(y)
+            if row < 0:
+                break
+            item = self.item(row, 1)
+            key = (width, item.text() if item else "")
+            if self.heights.get(row) != key:
+                self.heights[row] = key
+                self.resizeRowToContents(row)
+            y = max(y + 1, self.rowViewportPosition(row) + self.rowHeight(row))
 
     def commit_edit(self):
         if self.state() == QAbstractItemView.EditingState:
@@ -279,4 +314,4 @@ class TranscriptTable(QTableWidget):
         stamp.setFlags(stamp.flags() & ~Qt.ItemIsEditable)
         self.setItem(row, 0, stamp)
         self.setItem(row, 1, QTableWidgetItem(cue.text))
-        self.resizeRowToContents(row)
+        self.schedule_visible()

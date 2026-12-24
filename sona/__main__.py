@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from .art import Choice, Paper, icon
-from . import acceleration, darija, nano
+from . import acceleration, darija, nano, library
 from .models import MODELS, ROOT, present
 from .quality import MODES
 from .runtime import RESOURCES, worker_command
@@ -20,7 +20,7 @@ from .update_panel import UpdatePanel, show_history
 from .help_menu import help_button
 from .transcript import Cue, timestamp, render
 from .widgets import (label, symbol, button, box, panel, divider, DropArea,
-                      TranscriptTable, LANGUAGES)
+                      TranscriptTable, LANGUAGES, fade_in)
 
 MEDIA = ("Audio and video (*.wav *.mp3 *.m4a *.aac *.ogg *.oga *.opus *.flac *.wma "
          "*.aif *.aiff *.mp4 *.m4v *.mov *.mkv *.webm *.avi *.mpeg *.mpg *.wmv "
@@ -29,7 +29,7 @@ FORMATS = {"txt": "Plain text", "srt": "SubRip subtitles", "vtt": "WebVTT subtit
            "json": "Timestamped JSON"}
 
 
-class Window(QWidget):
+class Window(QWidget, library.Workspace):
     def __init__(self):
         super().__init__()
         self.setObjectName("root")
@@ -45,6 +45,7 @@ class Window(QWidget):
         self.dirty = False
         self.cues = []
         self.language = ""
+        self.init_workspace()
         self.setStyleSheet(Path(__file__).with_name("style.qss").read_text(encoding="utf-8"))
         layout = box(self)
         self.managed = managed_install()
@@ -77,7 +78,10 @@ class Window(QWidget):
         self.model_hint()
         self.reset()
         QShortcut(QKeySequence.Open, self, activated=self.browse)
-        QShortcut(QKeySequence.Save, self, activated=lambda: self.export("txt"))
+        self.table.itemDelegateForColumn(1).typing.connect(self.queue_save)
+        self.table.itemDelegateForColumn(1).closeEditor.connect(self.editor_closed)
+        QShortcut(QKeySequence.Save, self, activated=self.save_work)
+        QShortcut(QKeySequence("Ctrl+Shift+S"), self, activated=lambda: self.export("txt"))
         QShortcut(QKeySequence.Find, self, activated=self.find)
         QShortcut(QKeySequence("Ctrl+Return"), self, activated=self.start)
 
@@ -99,6 +103,7 @@ class Window(QWidget):
     def switch_panel(self):
         self.show_results = not self.show_results
         self.reflow()
+        fade_in(self.right if self.show_results else self.left)
 
     def reflow(self):
         narrow = self.width() < 835
@@ -106,10 +111,12 @@ class Window(QWidget):
         self.top.layout().setContentsMargins(inset, 0, inset, 0)
         self.top.layout().setSpacing(5 if self.width() < 475 else 10)
         self.privacy.setVisible(not narrow)
+        self.brand.setVisible(self.width() >= 475 or not (self.show_results or self.cues or self.job))
+        self.library_btn.setText("Drafts" if self.width() >= 625 else "")
         self.help_button.setText("" if self.width() < 590 else "Help")
         self.update_badge()
         self.toggle.setVisible(narrow and (self.show_results or bool(self.cues) or bool(self.job)))
-        action = "Recording" if self.show_results else "Transcript"
+        action = "Source" if self.show_results else "Transcript"
         self.toggle.setText(action)
         self.toggle.setIcon(icon("folder" if self.show_results else "file"))
         self.toggle.setToolTip(action)
@@ -126,13 +133,18 @@ class Window(QWidget):
         top.setFixedHeight(72)
         row = box(top, (22, 0, 22, 0), 10, True)
         row.addWidget(symbol("logo", 37))
-        row.addWidget(label("Sonaform", "brand"))
+        self.brand = label("Sonaform", "brand")
+        row.addWidget(self.brand)
         row.addStretch()
-        self.privacy = label("Recordings stay on this device", "note")
-        self.privacy.setToolTip("Your recordings stay on this computer.")
+        self.privacy = label("Drafts saved locally" if self.autosave else "Private mode", "note")
+        self.privacy.setToolTip("Your recordings stay on this computer. Manage autosave in Drafts.")
+        self.library_btn = button("Drafts", "clock", self.view_library, "flat")
+        self.library_btn.setAccessibleName("Drafts and storage")
+        self.library_btn.setToolTip("Drafts, private mode and storage")
         self.toggle = button("Transcript", "file", self.switch_panel, "flat")
         row.addWidget(self.privacy)
         row.addWidget(self.toggle)
+        row.addWidget(self.library_btn)
         self.help_button = help_button(self)
         self.update_button = button("Updates", "refresh", self.view_update, "flat")
         self.update_button.setAccessibleName("Software updates")
@@ -144,7 +156,7 @@ class Window(QWidget):
         card = QWidget()
         col = box(card, (23, 20, 23, 23))
         self.form = col
-        self.recording_title = label("Recording", "title")
+        self.recording_title = label("Audio or video", "title")
         self.recording_title.setFixedHeight(51)
         self.recording_title.setContentsMargins(0, 0, 0, 15)
         col.addWidget(self.recording_title)
@@ -377,10 +389,16 @@ class Window(QWidget):
                                   f"Download on use  ·  {MODELS[name][-1]} MB"))
 
     def reset(self):
+        self.checkpoint.stop()
+        self.draft = library.new_path()
+        self.complete = False
+        self.table.heights.clear()
         self.pages.setCurrentIndex(0)
         self.empty_title.setText("Ready to transcribe" if self.path else "No recording selected")
         self.empty_note.setText("Choose Transcribe to start. You can edit each line here." if self.path else
                                 "Open an audio or video file to create text or subtitles.")
+        if self.autosave:
+            self.empty_note.setText(self.empty_note.text() + "\nAutosave is on. Manage local copies in Drafts.")
         self.footer.hide()
         self.copy_timer.stop()
         self.action.setText("Transcribe")
@@ -412,12 +430,6 @@ class Window(QWidget):
         if ready:
             self.action.setIcon(icon("wave"))
             self.action.setText("Transcribe again")
-
-    def discard(self):
-        self.table.commit_edit()
-        return not self.dirty or QMessageBox.question(
-            self, "Discard transcript?", "This transcript has unsaved changes. Discard it?",
-            QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Discard
 
     def browse(self):
         if self.job:
@@ -477,7 +489,7 @@ class Window(QWidget):
             self.job.kill()
 
     def start(self):
-        if self.job or not self.path:
+        if self.job or not self.path or not self.action.isEnabled():
             return
         model = self.model.currentData()
         self.download_confirmed = False
@@ -491,6 +503,11 @@ class Window(QWidget):
                 return
             self.download_confirmed = True
         if not self.discard():
+            return
+        try:
+            self.lease = library.worker_lock()
+        except OSError as exc:
+            QMessageBox.warning(self, "Cannot start", str(exc))
             return
         self.reset()
         self.empty_title.setText("Processing your recording")
@@ -605,6 +622,8 @@ class Window(QWidget):
                 continue
             if "status" in event:
                 self.state.setText(event["status"])
+                if not self.cues:
+                    self.empty_note.setText(event["status"])
             if "duration" in event:
                 self.duration = event["duration"]
                 self.duration_text.setText(timestamp(self.duration)[:8])
@@ -613,13 +632,18 @@ class Window(QWidget):
             if "cue" in event:
                 cue = Cue(**event["cue"])
                 self.pages.setCurrentIndex(1)
+                if not self.cues:
+                    fade_in(self.table)
                 self.cues.append(cue)
                 self.table.blockSignals(True)
                 self.table.append(cue)
                 self.table.blockSignals(False)
                 self.dirty = True
+                self.queue_save()
                 if self.search.text():
-                    self.filter_rows()
+                    match = self.search.text().strip().casefold() in cue.text.casefold()
+                    self.table.setRowHidden(len(self.cues) - 1, not match)
+                    self.update_count(self.matches + int(match))
                 else:
                     self.update_count(len(self.cues))
             if "position" in event and self.duration:
@@ -642,6 +666,9 @@ class Window(QWidget):
         if retry:
             self.launch_worker(cpu_only=True)
             return
+        if self.lease:
+            self.lease.unlock()
+            self.lease = None
         self.show_results = True
         self.reflow()
         self.progress.hide()
@@ -674,6 +701,8 @@ class Window(QWidget):
             self.state.setText("Complete  ·  Arabic fallback used" if self.darija_backup else
                                "Complete  ·  Local backup used" if self.nano_backup else
                                "Complete  ·  Double-click text to edit")
+        if self.cues:
+            self.save_draft()
 
     def cleanup_partials(self):
         darija.clean_job(self.pid)
@@ -693,6 +722,8 @@ class Window(QWidget):
             self.search.selectAll()
 
     def update_count(self, count):
+        self.matches = count
+        self.table.schedule_visible()
         suffix = "segment" if count == 1 else "segments"
         filtering = bool(self.search.text().strip())
         self.info.setText(f"{count} of {len(self.cues)}" if filtering else
@@ -718,12 +749,14 @@ class Window(QWidget):
     def edited(self, row, column):
         if column == 1:
             self.cues[row].text = self.table.item(row, column).text()
+            self.queue_save()
             self.dirty = True
             self.state.setText("Unsaved edits" + ("" if self.complete else "  ·  Partial transcript"))
             self.state.setToolTip("")
             self.table.resizeRowToContents(row)
             self.outputs_enabled(any(c.text.strip() for c in self.cues))
-            self.filter_rows()
+            if self.search.text().strip():
+                self.filter_rows()
 
     def copy(self):
         QApplication.clipboard().setText(render(self.cues, "txt").rstrip())
@@ -768,6 +801,8 @@ class Window(QWidget):
             QMessageBox.warning(self, "Cannot save transcript", str(exc))
             return
         self.dirty = False
+        if self.autosave and not self.save_draft():
+            return
         self.state.setText(f"Saved {kind.upper()}" + ("" if self.complete else "  ·  Partial transcript"))
         self.state.setToolTip(str(dest))
 
@@ -776,7 +811,8 @@ class Window(QWidget):
         safe = not self.job and not self.dirty
         if self.job:
             if QMessageBox.question(self, "Stop transcription?",
-                    "Stop processing and close? All unsaved text will be lost.",
+                    ("Stop and keep completed lines in Drafts?" if self.autosave else
+                     "Stop processing and close? All unsaved text will be lost."),
                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
                 event.ignore()
                 return
@@ -785,6 +821,9 @@ class Window(QWidget):
             darija.stop_children(self.pid)
             process.kill()
             process.waitForFinished(3000)
+            if self.job or (self.autosave and self.cues and not self.save_draft()):
+                event.ignore()
+                return
         elif not self.discard():
             event.ignore()
             return

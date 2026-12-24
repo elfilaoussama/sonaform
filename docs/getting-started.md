@@ -58,7 +58,7 @@ Check names, figures and quotes against the recording before publishing. If a so
 
 ## Save your work
 
-**Export before closing.** Sonaform keeps the transcript in memory. When a filter is active, **Copy all** and **Export all** include every nonempty line, including hidden lines.
+**Save your work.** Sonaform 1.5.0 saves local drafts for 30 days after the last change. Open **Drafts** to recover text or disable autosave before private work. Export a permanent copy. When a filter is active, **Copy all** and **Export all** include every nonempty line, including hidden lines.
 
 | What you need | What to choose |
 | --- | --- |
